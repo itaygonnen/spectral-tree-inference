@@ -122,12 +122,17 @@ def main() -> int:
     ap.add_argument("--only", type=int, action="append",
                     help="run just this size (repeatable); default is every size")
     ap.add_argument("--dry-run", action="store_true")
+    ap.add_argument("--workers", type=int, default=0,
+                    help="override the config's worker count, so one file runs on any "
+                         "node: an sbatch passes its own --cpus-per-task")
     ap.add_argument("--gather", action="store_true",
                     help="skip the fill and sweep only what is cached: collects sizes "
                          "run separately (the SLURM array) into one run directory")
     args = ap.parse_args()
 
     cfg = load(args.config)
+    if args.workers:
+        cfg["workers"] = int(args.workers)
     sizes = args.only or cfg["sizes"]
     spec = run_spec_from(cfg)
 

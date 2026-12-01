@@ -38,5 +38,6 @@ SIZE=$(python -c "import json,sys; print(json.load(open('cluster/series.json'))[
 WORKERS=${SLURM_CPUS_PER_TASK:-4}
 
 echo "=== $SIZE taxa | $WORKERS workers | $(date) ==="
-python scripts/run_series.py --config cluster/series.json --only "$SIZE"
+python scripts/run_series.py --config cluster/series.json --only "$SIZE" \
+    --workers "$WORKERS"
 echo "=== $SIZE taxa done | $(date) ==="

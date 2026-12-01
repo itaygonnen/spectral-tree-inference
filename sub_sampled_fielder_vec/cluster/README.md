@@ -86,8 +86,15 @@ sampled to eta {1,5,10,15}; what is already pooled is reused and only the short 
 built. One line, every size, both Laplacian arms:
 
 ```bash
-python scripts/run_series.py --config cluster/kingman_series.json
+sbatch cluster/kingman_sizes.sbatch                       # the job
+python scripts/run_series.py --config kingman_series.json  # the same thing in the foreground
 ```
+
+ONE task, not an array: every size has to go into one run directory, and an array is one
+process per size. It asks for 50 cores, 128 GB and 48 h; the sbatch passes its own
+`--cpus-per-task` through as `--workers`, so the JSON's count is a default, not a
+constraint. If it hits the time limit, submit the identical script again -- pooled
+samples, screen rows and swept trees all come back from the cache.
 
 Pooled at 10/cell today: m=1000, 2000, 4000. m=6000 is short 14 samples and m=8000 short
 36, so those are built first and that is where the time goes before any sweep. The 40
