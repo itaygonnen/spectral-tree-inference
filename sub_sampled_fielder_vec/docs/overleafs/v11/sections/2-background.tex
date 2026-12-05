@@ -29,7 +29,7 @@ absolute node heights: each node $h$ is assigned a height $\tau_h \ge 0$ measure
 terminal nodes, such that $t_e = t_{(h,h')} = |\tau_h - \tau_{h'}|$.
 
 
-\begin{definition}[Most recent common ancestor]\label{def:mrca} For two terminal nodes $x_i, x_j$ of $\mathcal{X}$, the \emph{most recent common ancestor} $\mathrm{MRCA}(x_i,x_j)$ is the node with the smallest value $\tau$ among the common ancestors of $x_i$ and $x_j$ \cite{semple2003phylogenetics}. We denote the height of this most recent common ancestor by $\tau_{ij}$.
+\begin{definition}[Most recent common ancestor]\label{def:mrca} For two termianl nodes $x_i, x_j$ of $\mathcal{X}$, the \emph{most recent common ancestor} $\mathrm{MRCA}(x_i,x_j)$ is the node with the smallest value $\tau$ among the common ancestors of $x_i$ and $x_j$ \cite{semple2003phylogenetics}. We denote the height of this most recent common ancestor by $\tau_{ij}$.
 \end{definition}
 \noindent For a pair of terminal nodes $x_i, x_j$, let $\mathrm{path}(x_i,x_j)$ denote the unique sequence of edges connecting them in $\mathcal{T}$. We define the total length of the path joining them as
 \begin{equation}\label{eq:path_length}
@@ -171,7 +171,7 @@ Under this model, the sequences mutate along the edges of the tree according to 
 \item there is a stationary distribution $\pi>0$ with $\pi Q=0$; and
 \item $\mathrm{diag}(\pi)\,Q$ is symmetric.
 \end{enumerate}
-Conditions (i)--(ii) define $Q$ as the \emph{infinitesimal generator} of a continuous-time Markov chain. This means $Q$ generates the transition probability matrix for any time $t\ge0$ via the matrix exponential $\exp(Qt)$. Specifically, its off-diagonal entries are the instantaneous rates at which one character is replaced by another, and its rows sum to zero to ensure that $\exp(Qt)$ is a valid stochastic matrix. Condition (iii) says the character frequencies $\pi$ are left unchanged by the process, and (iv) makes it \emph{reversible}: a path observed forwards in time and the same path observed backwards have the same probability, $\pi_a\,[\exp(Qt)]_{ab}=\pi_b\,[\exp(Qt)]_{ba}$. Together (i)--(iv) imply that all eigenvalues of $Q$ are non-positive, and hence that $\mathrm{tr}(Q)<0$.
+Conditions (i)--(ii) define $Q$ as the \emph{infinitesimal generator} of a continuous-time Markov chain. This means $Q$ generates the transition probability matrix for any time $t\ge0$ via the matrix exponential $\exp(Qt)$. Specifically, its off-diagonal entries are the instantaneous rates at which one character is replaced by another, and its rows sum to zero to ensure that $\exp(Qt)$ is a valid stochastic matrix. Condition (iii) says the character frequencies $\pi$ are left unchanged by the process, and (iv) makes it \emph{reversible} --- a path observed forwards in time and the same path observed backwards have the same probability, $\pi_a\,[\exp(Qt)]_{ab}=\pi_b\,[\exp(Qt)]_{ba}$. Together (i)--(iv) imply that all eigenvalues of $Q$ are non-positive, and hence that $\mathrm{tr}(Q)<0$.
 
 For two \emph{adjacent} nodes $h,h'$, the substitution matrix over the branch joining them is equal to the matrix exponential of the generator scaled by the branch length,
 \begin{equation}\label{eq:transition_matrix}

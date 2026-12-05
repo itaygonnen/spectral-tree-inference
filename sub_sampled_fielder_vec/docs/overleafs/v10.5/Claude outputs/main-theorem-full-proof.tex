@@ -1,0 +1,50 @@
+% =============================================================================
+%  Proof of \Cref{thm:main-sim}.  Drop-in replacement for the proof block at the end of
+%  sections/7-proof-outline.tex.
+%
+%  The proof is short because the lemmas carry the work.  It relies on four statements being
+%  stated in the form used below (current v10 wording in brackets):
+%   * thm:main-sim -- rate is the max of the two terms below; conclusion is Pi(\hat S)=Pi(S)
+%     [v10: one term with constant 8; conclusion is eq:entrywise].
+%   * lem:neumann  -- under ||E_L|| <= Dlam/4: |w^(1)_i| <= (4/3)|(E_L v)_i|/Dlam + |v_i|/3
+%     (this is lem:C-first with theta=1/4) [v10: w_i = -(E_L v)_i/Dlam + R_i].
+%   * lem:C-remainder -- ||w^(2)||_inf <= c_2/6 at the rate of the theorem
+%     [v10: O(||E_L||^2/Dlam^2), which gives this only for p >~ log m/sqrt(m)].  OPEN.
+%   * lem:pernode  -- stated for both clades (C_1 carries sigma_1 = sqrt(eta) sigma_2)
+%     [v10: C_2 only].
+%  The hypotheses p >= C_0 log m/m (lem:B-bernstein) and the variance-dominated regime of
+%  lem:pernode are implied by the second term of the rate once \tilde C is taken large enough.
+% =============================================================================
+\begin{proof}[Proof of \Cref{thm:main-sim}]
+Label the blocks of \Cref{def:cfbm} so that $|C_1|\le|C_2|$. By \Cref{lem:A-decomp}, $\vv$
+equals $c_1$ on $C_1$ and $-c_2$ on $C_2$, with $c_1^2=\eta/m$ and $c_2^2=1/(\eta m)$, so
+$\min_i|\vv_i|=c_2$; by \Cref{lem:gap} and \Cref{asm:margin},
+$\Dlam\ge\Delta_0:=m(\rho-\eta\bze)/(1+\eta)>0$. The sign of $\vvh$ is not fixed by $\hat L$,
+and flipping it only swaps the labels of the two parts of \eqref{eq:sign_rule}, so we orient it
+by $\langle\vvh,\vv\rangle\ge0$ and write $w=\vvh-\vv$. It suffices to show $|w_i|<|\vv_i|$ at
+every node: then $\vvh_i$ and $\vv_i$ share a sign, and since $\vv>0$ on $C_1$ and $\vv<0$ on
+$C_2$, the sign rule applied to $\vvh$ returns $(C_1,C_2)=\Pisp{S}$.
+
+By \Cref{lem:B-bernstein}, \hp\ $\opnorm{\EL}\le\tilde C\sqrt{m\log m/p}$, which the second term
+of the rate makes at most $\Delta_0/4\le\Dlam/4$. \Cref{lem:neumann} therefore applies, and
+together with \Cref{lem:C-remainder} and $c_2\le|\vv_i|$ it gives, at every node,
+\[
+   |w_i|\ \le\ \frac43\,\frac{|(\EL\vv)_i|}{\Dlam}+\frac12\,|\vv_i| ,
+\]
+so $|w_i|<|\vv_i|$ holds as soon as $|(\EL\vv)_i|<\tfrac38\Dlam|\vv_i|$.
+
+It remains to verify this per-node condition, which is where $p$ enters. By
+\Cref{lem:pernode}, \hp\ and uniformly over $i\in C_2$,
+$|(\EL\vv)_i|\le\sqrt{8(1+\eta)\bze^2\log m/(\eta p)}$. Since $|\vv_i|=c_2$ there, the condition
+holds once
+\[
+   \frac{8(1+\eta)\bze^2\log m}{\eta\,p}<\frac{9}{64}\,\frac{\Dlam^2}{\eta m}
+   \iff
+   p>\frac{512}{9}\,\frac{m(1+\eta)\bze^2\log m}{\Dlam^2},
+\]
+the factor $\eta$ cancelling between the per-node variance and the squared margin; with
+$\Dlam\ge\Delta_0$ this is implied by the first term of the rate. On $C_1$ the per-node error is
+larger by $\sqrt\eta$ (\Cref{prop:C-var}) but the margin $c_1=\eta c_2$ is larger by $\eta$, so
+the requirement there is weaker by a factor $\eta\ge1$ and $C_2$ binds (\Cref{prop:C-bind}).
+A union bound over the two high-probability events completes the proof.
+\end{proof}

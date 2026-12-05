@@ -81,8 +81,8 @@ $(m\bze,\vv)$ is an eigenpair, which is claim~(ii).
 \emph{The bound \eqref{eq:lambda2_upper}.} Since $\lambda_1=0$ is simple with
 eigenvector $v^{(1)}$, the Courant--Fischer characterisation of the second
 eigenvalue reads $\lambda_2=\min\{x^\top Lx:\ \norm{x}_2=1,\ x\perp v^{(1)}\}$. The
-vector $\vv$ is admissible in that minimisation (it is a unit vector and
-$\langle v^{(1)},\vv\rangle=0$ by construction), so
+vector $\vv$ is admissible in that minimisation --- it is a unit vector and
+$\langle v^{(1)},\vv\rangle=0$ by construction --- so
 $\lambda_2\le\langle\vv,L\vv\rangle=m\bze\norm{\vv}_2^2=m\bze$.
 \end{proof}
 
@@ -102,7 +102,7 @@ Substituting the Fiedler coordinates of \Cref{lem:A-decomp} into
 
 \begin{proof}[Proof of \Cref{lem:gap}]
 The argument uses \Cref{asm:clock} and \Cref{prop:cfbm}, and only the
-\emph{inequality} \eqref{eq:lambda2_upper}, $\lambda_2\le m\bze$, and
+\emph{inequality} \eqref{eq:lambda2_upper}, $\lambda_2\le m\bze$ ---
 not clause (iv) of \Cref{lem:A-decomp}, whose proof appeals to the interlacing step
 below.
 For $\lambda_3$, standard algebraic-connectivity interlacing gives
@@ -143,7 +143,7 @@ Suppose $\lambda_2<m\bze$. Then $m\bze$, an eigenvalue of $L$ by
 $m\bze\ge\lambda_3$. The interlacing bound \eqref{eq:lambda3_lower} gives
 $\lambda_3\ge m_{\min}\Sin^{\min}$, so this forces $m_{\min}\Sin^{\min}\le m\bze$.
 With $m=m_{\min}(1+\eta)$, \Cref{asm:margin} reads $\Sin^{\min}>(1+\eta)\bze$, i.e.\
-$m_{\min}\Sin^{\min}>m\bze$, a contradiction. Hence $\lambda_2=m\bze$, and then
+$m_{\min}\Sin^{\min}>m\bze$ --- a contradiction. Hence $\lambda_2=m\bze$, and then
 $\lambda_3\ge m_{\min}\Sin^{\min}>m\bze=\lambda_2$ shows $\lambda_2$ is simple, so
 $\vv$ is the Fiedler vector up to sign.
 \end{proof}

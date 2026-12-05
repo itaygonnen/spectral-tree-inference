@@ -46,7 +46,12 @@
 
 %------------------------------ notation shortcuts ----------------------------
 \newcommand{\Sin}{S_{\mathrm{in}}}
-% \Sin always carries a superscript: \Sin^{\min} or \Sin^{\max}.
+\newcommand{\Sout}{S_{\mathrm{out}}}
+% \Smin was never used and is retired.  \Smax is defined in sec:model as
+% max_{i!=j} S_ij.  Bare \Sin (no superscript) is a DIFFERENT quantity from
+% \Sin^{\min} -- it is the per-clan top-level baseline of the HBM -- and is
+% confined to appendix-D, bridging.tex's HBM coda and the lem:gap proof.
+% It must not appear in sec:model or sec:problem.
 \newcommand{\Smax}{S_{\max}}
 \newcommand{\bze}{\beta_0}
 \newcommand{\Dlam}{\Delta\lambda}
@@ -64,6 +69,9 @@
 \newcommand{\opnorm}[1]{\norm{#1}_{2}}
 \newcommand{\hp}{with high probability}
 \newcommand{\R}{\mathbb{R}}
+% Pairwise distance matrix D_ij = -log S_ij (§2.3).  Distinct from the degree
+% matrix D of L = D - S.
+\newcommand{\Dmat}{\mathcal{D}}
 \newcommand{\1}{\mathbf{1}}
 \newcommand{\E}{\mathbb{E}}
 \newcommand{\Prob}{\mathbb{P}}
@@ -84,10 +92,13 @@
 \input{sections/2-background}          % §2  Background and the STDR algorithm (sec:background)
 \input{sections/3-problem-definition}  % §3  Problem definition               (sec:problem)
 \input{sections/4-assumptions}         % §4  Modelling assumptions            (sec:assumptions)
-\input{sections/5-main-result}         % §5  Main Result                      (sec:main)
-\input{sections/6-topological-scaling} % §6  Topological scaling, spectral gap (sec:bridging)
-\input{sections/7-proof-outline}       % §7  Proof outline                    (sec:outline)
+                
+\input{sections/5-newtheory} % NEW MAIN PART       (sec:main)
+% \input{sections/5-main-result}  % §5  Main Result       
+% \input{sections/6-topological-scaling} % §6  Topological scaling, spectral gap (sec:bridging)
+% \input{sections/7-proof-outline}       % §7  Proof outline                    (sec:outline)
 \input{sections/8-empirical-study}     % §8  Empirical study                  (sec:empirical)
+\newpage
 
 \newpage
 \bibliography{references}

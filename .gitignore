@@ -35,6 +35,8 @@ sub_sampled_fielder_vec/**/*.png
 !sub_sampled_fielder_vec/docs/overleafs/v9/figures/**/*.png
 !sub_sampled_fielder_vec/docs/overleafs/v10/figures/*.png
 !sub_sampled_fielder_vec/docs/overleafs/v10/figures/**/*.png
+!sub_sampled_fielder_vec/docs/overleafs/v10.5/figures/*.png
+!sub_sampled_fielder_vec/docs/overleafs/v10.5/figures/**/*.png
 !sub_sampled_fielder_vec/docs/overleafs/v11/figures/*.png
 !sub_sampled_fielder_vec/docs/overleafs/v11/figures/**/*.png
 # v11/review/app/excerpts/*.png stays ignored on purpose: those crops are derived from

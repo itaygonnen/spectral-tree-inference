@@ -18,12 +18,12 @@ run on a phylogeny. Build a similarity matrix $S$ over the leaves, form the
 Laplacian $L=D-S$, split the leaf set by the sign pattern of the Fiedler vector
 of $L$, recurse on each side, and merge \cite{aizenbud2023spectral,
 vonluxburg2007tutorial, fiedler1975property}. The split is provably consistent:
-the two sides are the two halves of a single edge cut, a \emph{split} of the tree
-\cite{wilkinson2007clades}, which is what keeps the merge tractable. Both the
+the two sides are the two halves of a single edge cut --- a \emph{split} of the tree
+\cite{wilkinson2007clades} --- which is what keeps the merge tractable. Both the
 error and the cost of the recursion land on the top split, since no parent call
 corrects it and it is the only call that sees all $m$ leaves. Every entry of $S$
 is a sequence-pair estimate over a length-$\ell$ alignment rather than a lookup,
-so that one call costs $\Theta(m^2)$ estimator evaluations, the cost
+so that one call costs $\Theta(m^2)$ estimator evaluations --- the cost
 divide-and-conquer exists to avoid.
 
 This paper asks what happens to the spectrum when that cost is not paid. Compute
@@ -36,8 +36,8 @@ expect an answer well below $1$: under a molecular clock the population matrix
 has exactly two blocks and the Fiedler vector is constant on each clade
 (\Cref{sec:assumptions}), so the signal being sampled is extremely concentrated.
 
-Two obstacles stand in the way. Recoverability from a random subset is decided by how
-spread the leading subspace is across coordinates, not by how
+Two things keep this from being routine. What decides recoverability from a
+random subset is how spread the leading subspace is across coordinates, not how
 large the matrix is \cite{chen2014completing}; and guarantees for recursive
 spectral bipartitioning are stated for clusters of comparable size
 \cite{Balakrishnan2011clustering, qinrohe2013regularized}, whereas real
@@ -46,9 +46,9 @@ phylogenies are markedly more imbalanced than standard null models predict
 steel2001properties, aldous2001stochastic}. Imbalance pushes both governing
 quantities the wrong way: it concentrates the split signal onto the smaller clade,
 raising the sampling cost, and it shrinks the eigenvalue gap that isolates the
-Fiedler vector, degrading the signal itself. The two failures are distinct:
+Fiedler vector, degrading the signal itself. The two failures are distinct ---
 one leaves the eigenvector informative but unaffordable to sample, the other
-leaves nothing worth sampling, so pooling them shows one curve where there are
+leaves nothing worth sampling --- so pooling them shows one curve where there are
 two mechanisms.
 
 Recovering a split from a sign pattern is a claim about \emph{every} coordinate
@@ -82,8 +82,8 @@ rather than pooling (\Cref{sec:empirical}).
 
 \Cref{sec:background} fixes the objects: the tree, the substitution model, the similarity graph
 and its Fiedler vector, and the result that the Fiedler split is always a split of the tree.
-\Cref{sec:problem} builds the STDR recursion on that result and states the problem:
-the quadratic cost of its top-level call, the sampling scheme that answers it, and the entry-wise
+\Cref{sec:problem} builds the STDR recursion on that result and states the problem --- the
+quadratic cost of its top-level call, the sampling scheme that answers it, and the entry-wise
 criterion that decides whether the sampled split is the right one. \Cref{sec:assumptions} collects every hypothesis the
 analysis carries: the molecular clock, the block model it induces, the imbalance $\eta$ and the
 margin $\rho$. \Cref{sec:main} states the rate. \Cref{sec:bridging} then routes tree shape into

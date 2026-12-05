@@ -19,7 +19,8 @@ from pathlib import Path
 from . import register
 
 V11 = register.V11
-PDF = V11 / "thesis_v11.pdf"
+PDF = register.config.master(register.config.WORKING).with_suffix(".pdf")
+MASTER = register.config.master(register.config.WORKING)
 OUT = V11 / "review" / "app" / "excerpts"
 SIDECAR = V11 / "review" / "app" / "excerpts.json"
 
@@ -147,9 +148,9 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--build", action="store_true", help="rebuild the PDF with synctex first")
     args = ap.parse_args(argv)
 
-    if args.build or not (V11 / "thesis_v11.synctex.gz").is_file():
+    if args.build or not MASTER.with_suffix(".synctex.gz").is_file():
         subprocess.run(["latexmk", "-pdf", "-synctex=1", "-g",
-                        "-interaction=nonstopmode", "thesis_v11.tex"],
+                        "-interaction=nonstopmode", MASTER.name],
                        cwd=V11, capture_output=True)
     if not PDF.is_file():
         print("no built PDF", file=sys.stderr)

@@ -1,0 +1,311 @@
+\section{Theoretical guarantees for accurate partitioning}\label{sec:main}
+The entry-wise recovery criterion \eqref{eq:entrywise} is what the sampling rate
+has to buy. This section converts it into a sufficient condition on $p$ for the
+Laplacian $L=D-S$, stated in the structural quantities of \Cref{sec:assumptions}: the
+margin $\rho$ of \eqref{eq:margin_definition} and the imbalance $\eta$ of
+\eqref{eq:imbalance_ratio}.
+
+\begin{theorem}[Exact recovery of the full-data split]\label{thm:main-sim}
+Let $S$ satisfy the constant block model of \Cref{def:cfbm} with $m$ terminal nodes and
+imbalance $\eta\ge1$, let $\rho$
+be the structural margin and let $\vvh$ be the empirical Fiedler vector --- the
+unit eigenvector belonging to the second-smallest eigenvalue of the sampled
+Laplacian $\hat L=\hat D-\hat S$, formed from entries observed with probability
+$p$ as in the observation model \eqref{eq:sampling_estimator}. Assume
+\Cref{asm:margin}. For the entry-wise recovery criterion
+\eqref{eq:entrywise} to hold \hp, i.e.\
+$\norm{\vvh-\vv}_\infty<\min_i|\vv_i|$, it suffices that
+\begin{equation}\label{eq:main_rate}
+   p\;>\;\frac{8(1+\eta)^3\,\bze^2\,\log m}{m\,(\rho-\eta\,\bze)^2}
+       \;=\;\Theta\!\left(\frac{\log m}{m}\right).
+\end{equation}
+\end{theorem}
+
+(Remark - total number of required samples) 
+
+
+\noindent \eqref{eq:main_rate} is a \emph{sufficient} condition. No matching lower
+bound is proved anywhere in this paper, so the $\Theta(\log m/m)$ is the growth
+order of that sufficient bound and not a claim that the rate is tight or
+order-optimal.
+
+\subsection{Tree imbalance, Fiedler vector and the spectral gap}
+
+This section deals with how the macro-topology of $\mathcal{T}$ fixes its spectrum: the eigenpair that carries the
+split it carries, the coherence of the leading invariant subspace, and the gap
+separating $\lambda_2$ from $\lambda_3$. The whole dependence runs through the single
+structural parameter $\eta$ of \Cref{def:imbalance}.
+
+\begin{lemma}[Spectral decomposition of the imbalanced Laplacian]\label{lem:A-decomp}
+Let $S$ satisfy \Cref{def:cfbm} at a bipartition $\mathcal{X}=C_1\cup C_2$, as \Cref{prop:cfbm}
+guarantees at the root split
+under \Cref{asm:gtr,asm:clock}. Then (i) the smallest eigenvalue of $L$ is
+$\lambda_1=0$, simple, with $v^{(1)}=\tfrac1{\sqrt m}\1_m$; (ii) $m\bze$ is an
+eigenvalue of $L$ whose eigenvector is piecewise constant on the split,
+$\vv_i=+c_1$ for $i\in C_1$ and $\vv_i=-c_2$ for $i\in C_2$, with $c_1=\sqrt{|C_2|/(|C_1|m)}$
+and $c_2=\sqrt{|C_1|/(|C_2|m)}$; and (iii) consequently
+\begin{equation}\label{eq:lambda2_upper}
+   \lambda_2 \le m\bze .
+\end{equation}
+If in addition \Cref{asm:margin} holds, then (iv) \eqref{eq:lambda2_upper} holds with
+equality: $\lambda_2=m\bze$ is simple and $\vv$ is the Fiedler vector of the
+similarity graph.
+\end{lemma}
+
+\noindent The proof is in \Cref{app:comp1}. Clauses (i)--(iii) are a direct
+computation, and they use only the constancy of the cross-block, not the floor:
+the identity $(D_{C_1}-S_{C_1})\1_{|C_1|}=|C_2|\bze\1_{|C_1|}$ holds for an arbitrary symmetric diagonal
+block, because $D_{C_1}$ already carries the row sums of that block. Clause (iv) is where
+\Cref{asm:margin} enters, as the statement that $m_{\min}\Sin^{\min}>m\bze$: it puts
+the interlacing lower bound on $\lambda_3$ used in \Cref{lem:gap} strictly above
+$m\bze$, leaving no eigenvalue between $0$ and $m\bze$. It is what makes
+$\min_i|\vv_i|=c_2$ available to the proof of \Cref{thm:main-sim}. Since $\vv$ is
+non-negative exactly on $C_1$, the sign rule \eqref{eq:sign_rule} returns $C_1$ as its
+first block, so the labelling of \Cref{def:imbalance} and that of \Cref{thm:stdr-split}
+agree: $C_1$ is the smaller clade.
+
+\begin{lemma}[Spectral-gap lower bound]\label{lem:gap}
+Let $L$ be the combinatorial Laplacian of a similarity matrix satisfying the
+molecular clock, with structural margin $\rho$ as in \eqref{eq:margin_definition}. For
+$m_{\min}=\min(|C_1|,|C_2|)$ and imbalance $\eta$, the spectral gap isolating the Fiedler
+vector satisfies
+\begin{equation}\label{eq:spectral_gap_margin}
+   \Dlam \ge m_{\min}\rho-\eta\,m_{\min}\,\bze.
+\end{equation}
+\end{lemma}
+\noindent The full algebraic-connectivity derivation is given in \Cref{app:comp1},
+building on the eigenpairs of \Cref{lem:A-decomp}. The bound
+\eqref{eq:spectral_gap_margin} is purely a CBM statement, controlling the gap
+through the abstract minimum within-block similarity $\Sin^{\min}$ of
+\eqref{eq:cfbm_floor}.
+
+\subsection{Probabilistic bound on $\ell_\infty$ error for the Fiedler vector}
+
+\begin{lemma}[Laplacian spectral error via matrix Bernstein]\label{lem:B-bernstein}
+Under \Cref{def:cfbm} and the observation model
+\eqref{eq:sampling_estimator}, there are constants $\tilde C,C_0$
+such that if $p\ge C_0\,\tfrac{\log m}{m}$ then \hp
+\[
+   \opnorm{\EL}\le\tilde C\sqrt{\frac{m\log m}{p}}.
+\]
+\end{lemma}
+\noindent The proof is in \Cref{app:comp2}. Compared against the gap bound of
+\Cref{lem:gap}, this is what certifies the strong-signal regime
+$\opnorm{\EL}<\Dlam$ that the next stage assumes. Under imbalance the margin and
+the gap are extremal at different nodes, which is what makes the final synthesis
+$\eta$-dependent.
+
+We use the above lemma to prove a bound on the $\ell_\infty$ error $\|v^{(2)}-\hat v^{(2)}\|_\infty$.
+
+\emph{Stage 2 (entry-wise reduction).} Since \eqref{eq:entrywise} is an
+$\ell_\infty$ event while Davis--Kahan controls only $\ell_2$, and the sole
+dimension-free transfer between them, $\norm{\cdot}_\infty\le\norm{\cdot}_2$,
+charges every node as though it were the worst one, the reduction has to be
+coordinate-wise: in the regime of Stage 1 a resolvent (Neumann) expansion of
+$\vvh$ in $\EL$ trades the operator norm for a single scalar per coordinate, at
+the price of a remainder that is second order in the noise-to-gap ratio.
+
+\begin{lemma}[Neumann decomposition of the Fiedler vector, lemma ? in \cite{eldridge2017unperturbed}]\label{lem:neumann}
+Let $L$ be symmetric with eigenpairs $\{(\lambda_\ell,v^{(\ell)})\}$, let
+$\hat L=L+\EL$ be a symmetric perturbation, and write $\vvh=\vv+w$. If
+$\opnorm{\EL}<\Dlam$, then, with $\Pi$ the spectral projector onto the complement
+of $\vv$, $w$ admits the exact resolvent expansion
+$w=\sum_{k\ge1}(-1)^k(\Dlam^{-1}\Pi\EL)^k\vv$, whose first-order term is
+\begin{equation}\label{eq:neumann_first_order}
+   w^{(1)}=\sum_{\ell\ne2}\frac{-\langle v^{(\ell)},\EL\vv\rangle}
+        {\lambda_\ell-\hat\lambda_2}\,v^{(\ell)},
+\end{equation}
+so that entrywise $w_i=-(\EL\vv)_i/\Dlam+R_i$ with the remainder of second order,
+$\norm{R}_\infty=O\!\bigl(\opnorm{\EL}^2/\Dlam^2\bigr)$.
+\end{lemma}
+\noindent The expansion is due to Eldridge et al.\
+\cite{eldridge2017unperturbed}, Fan et al.\ \cite{fan2018eigenvector} and Abbe
+et al.\ \cite{abbe2020entrywise} ; the decomposition and its first-order bound are proved in
+\Cref{app:comp3a}, and the remainder $R$ separately in \Cref{app:comp3c}
+(\Cref{lem:C-remainder}), its discard being what confines the argument to the
+strong-signal regime of Stage 1.
+
+\emph{Stage 3 (per-node concentration).} The surviving scalar $(\EL\vv)_i$ is a
+sum of independent, mean-zero increments, each carrying the factor $\vv_i-\vv_j$.
+Every within-block increment therefore vanishes \emph{exactly} --- this is a
+cancellation, not a bound, and it rests on the clock (\Cref{asm:clock}) making
+$\vv$ exactly piecewise constant, so it is the one step that would degrade if the
+cross-block were only approximately constant. Only cross-block pairs survive,
+Bernstein's inequality applies node by node, and since this is the only place the
+sampling rate $p$ enters the final condition, we state the bound in the main text.
+
+\begin{lemma}[Per-node concentration]\label{lem:pernode}
+With scale $R_2=\bze(1+\eta)/(p\sqrt{m\eta})$, for each $i\in C_2$ and $\delta>0$,
+with probability $\ge1-\delta$,
+$|(\EL\vv)_i|\le2\sqrt{2\sigma_2^2\ln(2/\delta)}+\tfrac23R_2\ln(2/\delta)$. In the
+variance-dominated regime ($p=\Theta(\log m/m)$), a union bound over all $m$ nodes
+at $\delta=\delta_0/m$ gives, \hp\ uniformly over $i$,
+\begin{equation}\label{eq:concentration-bound}
+   |(\EL\vv)_i|\lesssim\sqrt{\frac{8(1+\eta)\bze^2\log(2m/\delta_0)}{\eta\,p}}.
+\end{equation}
+\end{lemma}
+\noindent The increment representation, the cancellation of the within-block
+pairs, the per-node variance $\sigma_2^2$ and the proof are in
+\Cref{app:comp3b}. This is the step that realises the $\sqrt m$ saving that the
+Davis--Kahan route forfeits: the variance of the increment sum is smaller than
+$\opnorm{\EL}^  2$ by a factor $m$, and it is this per-coordinate saving that turns
+\eqref{eq:entrywise} into the rate \eqref{eq:main_rate}; \Cref{app:compare} runs
+the two routes side by side and \Cref{rem:E-compare} reports the ratio. The three
+stages now combine.
+
+\begin{figure}[t]
+\centering
+\footnotesize
+\tikzset{
+  box/.style={draw, rounded corners=3pt, align=center, inner sep=3pt,
+              minimum height=8mm},
+  stmt/.style={box, fill=white, draw=black!70},
+  lemA/.style={box, fill=blue!9,   draw=blue!55!black},
+  lemB/.style={box, fill=orange!12, draw=orange!75!black},
+  lemG/.style={box, fill=green!10, draw=green!45!black},
+  lemN/.style={box, fill=violet!9, draw=violet!60!black},
+  lemP/.style={box, fill=yellow!22, draw=yellow!45!black},
+  goal/.style={box, fill=red!8, draw=red!60!black, line width=1.1pt},
+  flow/.style={-{Stealth[length=2mm]}, black!75},
+  uses/.style={flow, dashed},
+  lab/.style={font=\scriptsize, inner sep=2pt},
+  band/.style={fill=black!4, draw=black!12, rounded corners=3pt, inner sep=0pt},
+  bandlab/.style={rotate=90, anchor=north, font=\scriptsize\bfseries,
+                  text=black!55, inner sep=3pt},
+  lane/.style={font=\scriptsize, align=center},
+}
+\begin{tikzpicture}
+  %---------------------------------------------------------------- stage 1
+  \node[stmt] (O1) at (0,0) {strong-signal regime\\ $\opnorm{\EL}<\Dlam$};
+  \node[lemG] (G) at (-4.2,0)
+        {\textbf{\Cref{lem:gap}} (spectral gap)\\
+         $\Dlam\ge m_{\min}(\rho-\eta\bze)>0$};
+  \node[lemA, anchor=south] (POP) at ($(G.north)+(-1.1,0.3)$)
+        {\textbf{\Cref{lem:A-decomp}}: two-plateau $\vv$,\\
+         $\min_i|\vv_i|=c_2$};
+  \node[lemB] (B) at (5.2,0)
+        {\textbf{\Cref{lem:B-bernstein}} (matrix Bernstein)\\
+         $\opnorm{\EL}\le\tilde C\sqrt{m\log m/p}$};
+  \node[lane, anchor=south] (Hpop) at ($(POP.north)+(0,0.12)$)
+        {\textbf{Tree features}\\
+         Def.~\ref{def:cfbm}, clock (\ref{asm:clock}), margin (\ref{asm:margin})};
+  \node[lane, anchor=south] (Hsmp) at ($(POP.north -| B)+(0,0.12)$)
+        {\textbf{Sampling model}\\
+         entries observed w.p.\ $p$, \eqref{eq:sampling_estimator}};
+
+  %---------------------------------------------------------------- stage 2
+  \node[lemN, anchor=north] (N) at ($(G.south -| O1)+(0,-0.75)$)
+        {\textbf{\Cref{lem:neumann}} (Neumann) and \Cref{lem:C-remainder}\\
+         $w_i=-(\EL\vv)_i/\Dlam+R_i$,\; $R$ second order};
+  \node[stmt, below=6mm of N] (O2)
+        {per-node form of \eqref{eq:entrywise}, \eqref{eq:per-node-cond}\\
+         $|(\EL\vv)_i|<\Dlam\,|\vv_i|$ for all $i$};
+
+  %---------------------------------------------------------------- stage 3
+  \node[lemP, below=8mm of O2] (P)
+        {\textbf{\Cref{lem:pernode}}:
+         Bernstein + union bound give\\
+         $|(\EL\vv)_i|\lesssim\sqrt{(1+\eta)\bze^2\log m/(\eta\,p)}$};
+
+  %---------------------------------------------------------------- synthesis
+  \node[goal, below=11mm of P] (T)
+        {$\displaystyle p\;>\;\frac{8(1+\eta)^3\,\bze^2\,\log m}{m\,(\rho-\eta\,\bze)^2}$};
+
+  %---------------------------------------------------------------- arrows
+  \draw[flow] (G) -- node[lab, above] {$\Dlam$} (O1);
+  \draw[flow] (B)   -- node[lab, above] {$\opnorm{\EL}$} (O1);
+  \draw[flow] (O1)  -- node[lab, right] {Neumann series for $w=\vvh-\vv$ converges} (N);
+  \draw[flow] (N)   -- node[lab, right] {substitute $w_i$ into \eqref{eq:entrywise}, discard $R$} (O2);
+  \draw[flow] ([xshift=-1.05cm]POP.south) |- node[lab, pos=0.75, above] {margin $|\vv_i|$} (O2.west);
+  \draw[flow] (O2)  -- node[lab, right] {bound $|(\EL\vv)_i|$ for all $i$, w.h.p.} (P);
+  \draw[uses] ([xshift=-1.55cm]POP.south) |-
+        node[lab, pos=0.7, above] {exact plateaus (\ref{asm:clock})} (P.west);
+  \draw[flow] (B.east) -- ++(0.3,0) |-
+        node[lab, pos=0.75, above] {same mask, node by node} (P.east);
+  \draw[flow] (P)   -- node[lab, right] {\textbf{Step 4}: solve for $p$} (T);
+
+  %---------------------------------------------------------------- bands
+  \begin{scope}[on background layer]
+    \node[band, inner ysep=4pt,
+          fit={(-8.2,0 |- Hpop.north) (-8.2,0 |- Hsmp.north) (7.95,0 |- G.south)}] (b1) {};
+    \foreach \nm/\top/\bot/\pad in {b2/N/O2/4pt, b3/P/P/9pt, b4/T/T/4pt}
+      \node[band, inner ysep=\pad,
+            fit={(-8.2,0 |- \top.north) (7.95,0 |- \bot.south)}] (\nm) {};
+  \end{scope}
+  \node[bandlab] at (b1.west) {Stage 1};
+  \node[bandlab] at (b2.west) {Stage 2};
+  \node[bandlab] at (b3.west) {Stage 3};
+\end{tikzpicture}
+\caption{Flow of the proof of \Cref{thm:main-sim}.}
+\label{fig:proof-flow}
+\end{figure}
+
+\subsection{Proof of Theorem \ref{thm:main-sim}}
+The previous three lemmas provide the building blocks for the proof of our main theorem. 
+\begin{proof}[Proof of \Cref{thm:main-sim}]
+We show that $\|\hat{v}^{(2)} - v^{(2)}\|_\infty < \min_i |v_i^{(2)}|$ holds with high probability by chaining the four stages illustrated in \Cref{fig:proof-flow}.
+
+\paragraph{Step 1: Population geometry and strong-signal regime.}
+Under \Cref{def:cfbm}, the molecular clock \eqref{asm:clock}, and the margin condition \eqref{asm:margin}, \Cref{lem:A-decomp} establishes that the population Fiedler vector $v^{(2)}$ is piecewise constant on the two clades $C_1$ and $C_2$ with minimum coordinate magnitude $\min_i |v_i^{(2)}| = c_2$, where $c_2^2 = \frac{1}{m\eta}$ and $\eta = |C_2|/|C_1| \ge 1$. Moreover, \Cref{lem:gap} lower-bounds the spectral gap isolating $\lambda_2$ by
+\[
+\Delta\lambda \ge m_{\min}(\rho - \eta\beta_0) = \frac{m(\rho - \eta\beta_0)}{1+\eta} > 0,
+\]
+using $m_{\min} = \min(|C_1|, |C_2|)$ and $m = m_{\min}(1+\eta)$.
+
+On the sampling side, under the observation model \eqref{eq:sampling_estimator}, \Cref{lem:B-bernstein} applies matrix Bernstein to the Laplacian perturbation $\mathcal{E}_L = \hat{L} - L$ to give
+\[
+\|\mathcal{E}_L\|_2 \le \tilde{C}\sqrt{\frac{m\log m}{p}}
+\]
+with high probability for a constant $\tilde{C} > 0$. Whenever $p$ is chosen large enough that this upper bound sits strictly below the gap lower bound---which \textcolor{red}{holds under the rate condition \eqref{eq:main_rate}}. We obtain $\|\mathcal{E}_L\|_2 < \Delta\lambda$ with high probability. This places the perturbation in the strong-signal regime required by the Neumann expansion.
+
+\paragraph{Step 2: Coordinate-wise Neumann reduction.}
+Because $\|\mathcal{E}_L\|_2 < \Delta\lambda$, the Neumann series in \Cref{lem:neumann} converges and, together with the remainder bound in \Cref{lem:C-remainder}, gives for every coordinate $i \in [m]$:
+\[
+w_i := \hat{v}_i^{(2)} - v_i^{(2)} = -\frac{(\mathcal{E}_L v^{(2)})_i}{\Delta\lambda} + R_i,
+\qquad \|R\|_\infty = O\!\left(\frac{\|\mathcal{E}_L\|_2^2}{\Delta\lambda^2}\right).
+\]
+Our goal is $|w_i| < |v_i^{(2)}|$ for every $i \in [m]$, since a perturbation smaller than $|v_i^{(2)}|$ cannot flip the sign of $v_i^{(2)}$. By the triangle inequality, $|w_i| \le |(\mathcal{E}_L v^{(2)})_i|/\Delta\lambda + |R_i|$. Treating the second-order remainder $R_i$ as \textcolor{red}{negligible (\Cref{lem:C-remainder})} relative to the margin $c_2$ in the strong-signal regime \textcolor{blue}{[I don't tjhinkn we checked that? $\varepsilon \rightarrow0$? we assumed $\|R\|_\infty = O(\|E_L\|²/\Delta\lambda^2) = O(\varepsilon^2)$ Then $\varepsilon < c_2=1/\eta m$?]}, $|w_i| < |v_i^{(2)}|$ holds once $\frac{|(\mathcal{E}_L v^{(2)})_i|}{\Delta\lambda} < |v_i^{(2)}|$, i.e.,
+\[
+|(\mathcal{E}_L v^{(2)})_i| < \Delta\lambda\,|v_i^{(2)}| \qquad \text{for every } i \in [m].
+\]
+
+
+
+\paragraph{Step 3: Per-node concentration.}
+We apply Bernstein again, for scalars, to bound $(\mathcal{E}_L v^{(2)})_i = \sum_{j \ne i} X_{ij}$ with independent, mean-zero increments
+\[
+X_{ij} = \left(\frac{\Omega_{ij}}{p} - 1\right) S_{ij}\bigl(v_i^{(2)} - v_j^{(2)}\bigr),
+\]
+exact plateau constancy of $v^{(2)}$ on each clade under \eqref{asm:clock} forces $v_i^{(2)} - v_j^{(2)} = 0$ for every within-block pair $(i,j)$. All within-block terms therefore cancel identically, leaving only cross-block pairs:
+\[
+(\mathcal{E}_L v^{(2)})_i =
+\begin{cases}
+\sum_{j \in C_1} X_{ij}, & i \in C_2, \\[4pt]
+\sum_{j \in C_2} X_{ij}, & i \in C_1.
+\end{cases}
+\]
+For $i \in C_2$, there are $|C_1| = \frac{m}{1+\eta}$ independent cross-block summands, each with $S_{ij} = \beta_0$, $|v_i^{(2)} - v_j^{(2)}| = c_1 + c_2$, and $(c_1 + c_2)^2 = \frac{(1+\eta)^2}{m\eta}$. Hence the per-node variance on $C_2$ is
+\[
+\sigma_2^2 = \operatorname{Var}\!\bigl((\mathcal{E}_L v^{(2)})_i\bigr)\big|_{i \in C_2}
+= \frac{1-p}{p} |C_1| \beta_0^2 (c_1 + c_2)^2
+= \frac{(1-p)(1+\eta)\beta_0^2}{\eta p}.
+\]
+Applying Bernstein's inequality to each node and taking a union bound over all $m$ nodes (\Cref{lem:pernode}) yields, with high probability uniformly over $i \in C_2$,
+\[
+|(\mathcal{E}_L v^{(2)})_i| \lesssim \sqrt{\frac{8(1+\eta)\beta_0^2 \log m}{\eta p}}
+\]
+in the variance-dominated regime $p = \Theta(\log m / m)$. Since $\eta \ge 1$, the entry-wise threshold $\Delta\lambda |v_i^{(2)}|$ is smallest on the larger clade $C_2$ (where $|v_i^{(2)}| = c_2$), making $C_2$ the binding clade.
+
+\paragraph{Step 4: Solving for $p$ and sign recovery.}
+Imposing the per-node bound on the binding clade $C_2$ against $\Delta\lambda c_2$, squaring both sides, and substituting $\sigma_2^2 = \frac{(1-p)(1+\eta)\beta_0^2}{\eta p}$, $c_2^2 = \frac{1}{m\eta}$, and $\Delta\lambda \ge \frac{m(\rho - \eta\beta_0)}{1+\eta}$ gives
+\[
+\frac{8(1+\eta)\beta_0^2 \log m}{\eta p}
+< \frac{m^2(\rho - \eta\beta_0)^2}{(1+\eta)^2} \cdot \frac{1}{m\eta}
+= \frac{m(\rho - \eta\beta_0)^2}{\eta(1+\eta)^2}.
+\]
+Notice that $\eta$ cancels on both sides. Solving for $p$ yields
+\[
+p > \frac{8(1+\eta)^3 \beta_0^2 \log m}{m(\rho - \eta\beta_0)^2},
+\]
+which matches \eqref{eq:main_rate}. Thus $|w_i| < |v_i^{(2)}|$ for all $i \in [m]$ with high probability, so $\hat{v}_i^{(2)}$ and $v_i^{(2)}$ share the same sign at every coordinate and recover the target bipartition.
+\end{proof}

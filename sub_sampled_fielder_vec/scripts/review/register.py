@@ -19,10 +19,10 @@ import re
 import sys
 from pathlib import Path
 
-from . import deps
+from . import config, deps
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
-V11 = REPO_ROOT / "docs" / "overleafs" / "v11"
+V11 = config.WORKING_DIR          # the working copy; config.py says which version
 ITEMS_DIR = V11 / "review" / "items"
 PATCH_DIR = V11 / "review" / "patches"
 COLLATED = V11 / "review" / "REVIEW_ITEMS.md"
@@ -33,8 +33,12 @@ FIELD_RE = re.compile(r"^-\s+\*\*(\w+):\*\*\s*(.*)$")
 # Anchors are relative to v11/: a sections file, the master, or references.bib.
 ANCHOR_RE = re.compile(r"^([\w./-]+\.(?:tex|bib)):(\d+)(?:\s+\(([^)]+)\))?$")
 
-REQUIRED = ["Anchor", "Source", "Category", "Type", "Severity", "Context", "Item",
-            "Affects", "Patch", "Status", "Verified"]
+REQUIRED = ["Anchor", "Source", "Category", "Type", "Severity", "Kind", "Context",
+            "Item", "Affects", "Patch", "Status", "Verified"]
+# Kind answers the question he had to ask about an item of mine: is the mathematics
+# wrong, or only the reading of it? "conceptual" and "presentational" need different
+# responses, and an item that does not say which wastes the reader's time.
+KINDS = {"conceptual", "presentational"}
 OPTIONAL = ["Context", "Coverage", "Applied", "Decision"]
 # Context says what the thing at the anchor actually SAYS, in plain words. Without it
 # an item names a label and makes the author go find it -- which is how a register
@@ -106,6 +110,8 @@ def lint(items: list[dict], graph: deps.Graph) -> list[str]:
                 bad(item, f"missing required field {key}")
         if f.get("Type") and f["Type"] not in TYPES:
             bad(item, f"Type {f['Type']!r} not one of {sorted(TYPES)}")
+        if f.get("Kind") and f["Kind"] not in KINDS:
+            bad(item, f"Kind {f['Kind']!r} is not conceptual or presentational")
         if f.get("Severity") and f["Severity"] not in SEVERITIES:
             bad(item, f"Severity {f['Severity']!r} not one of {sorted(SEVERITIES)}")
         if f.get("Status") and f["Status"] not in STATUSES:
@@ -259,6 +265,7 @@ def export(items: list[dict], graph: deps.Graph) -> dict:
             "category": f.get("Category"),
             "type": f.get("Type"),
             "severity": f.get("Severity"),
+            "kind": f.get("Kind"),
             "context": f.get("Context"),
             "excerpt": shots.get(item["id"]),
             "note": f.get("Item"),
@@ -287,7 +294,8 @@ def export(items: list[dict], graph: deps.Graph) -> dict:
     for row in rows:
         row["related"] = rel[row["id"]]
     return {"generated_from": "docs/overleafs/v11/review/items",
-            "document": deps.document(V11 / "sections", V11 / "thesis_v11.tex"),
+            "document": deps.document(config.sections(config.WORKING),
+                                      config.master(config.WORKING)),
             "items": rows,
             "counts": {s: sum(1 for r in rows if r["severity"] == s)
                        for s in ("blocking", "material", "editorial")}}

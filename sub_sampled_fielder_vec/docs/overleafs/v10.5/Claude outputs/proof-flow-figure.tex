@@ -1,0 +1,94 @@
+\begin{figure}[t]
+\centering
+\footnotesize
+\tikzset{
+  box/.style={draw, rounded corners=3pt, align=center, inner sep=3pt,
+              minimum height=8mm},
+  stmt/.style={box, fill=white, draw=black!70},
+  lemA/.style={box, fill=blue!9,   draw=blue!55!black},
+  lemB/.style={box, fill=orange!12, draw=orange!75!black},
+  lemG/.style={box, fill=green!10, draw=green!45!black},
+  lemN/.style={box, fill=violet!9, draw=violet!60!black},
+  lemP/.style={box, fill=yellow!22, draw=yellow!45!black},
+  goal/.style={box, fill=red!8, draw=red!60!black, line width=1.1pt},
+  flow/.style={-{Stealth[length=2mm]}, black!75},
+  uses/.style={flow, dashed},
+  lab/.style={font=\scriptsize, inner sep=2pt},
+  band/.style={fill=black!4, draw=black!12, rounded corners=3pt, inner sep=0pt},
+  bandlab/.style={rotate=90, anchor=north, font=\scriptsize\bfseries,
+                  text=black!55, inner sep=3pt},
+  lane/.style={font=\scriptsize, align=center},
+}
+\begin{tikzpicture}
+  %---------------------------------------------------------------- stage 1
+  \node[stmt] (O1) at (0,0) {strong-signal regime\\ $\opnorm{\EL}<\Dlam$};
+  \node[lemG] (G) at (-4.2,0)
+        {\textbf{\Cref{lem:gap}} (spectral gap)\\
+         $\Dlam\ge m_{\min}(\rho-\eta\bze)>0$};
+  \node[lemA, anchor=south] (POP) at ($(G.north)+(-1.1,0.3)$)
+        {\textbf{\Cref{lem:A-decomp}}: two-plateau $\vv$,\\
+         $\min_i|\vv_i|=c_2$};
+  \node[lemB] (B) at (5.2,0)
+        {\textbf{\Cref{lem:B-bernstein}} (matrix Bernstein)\\
+         $\opnorm{\EL}\le\tilde C\sqrt{m\log m/p}$};
+  \node[lane, anchor=south] (Hpop) at ($(POP.north)+(0,0.12)$)
+        {\textbf{Tree features}\\
+         Def.~\ref{def:cfbm}, clock (\ref{asm:clock}), margin (\ref{asm:margin})};
+  \node[lane, anchor=south] (Hsmp) at ($(POP.north -| B)+(0,0.12)$)
+        {\textbf{Sampling model}\\
+         entries observed w.p.\ $p$, \eqref{eq:sampling_estimator}};
+
+  %---------------------------------------------------------------- stage 2
+  \node[lemN, anchor=north] (N) at ($(G.south -| O1)+(0,-0.75)$)
+        {\textbf{\Cref{lem:neumann}} (Neumann) and \Cref{lem:C-remainder}\\
+         $w_i=-(\EL\vv)_i/\Dlam+R_i$,\; $R$ second order};
+  \node[stmt, below=6mm of N] (O2)
+        {per-node form of \eqref{eq:entrywise}, \eqref{eq:per-node-cond}\\
+         $|(\EL\vv)_i|<\Dlam\,|\vv_i|$ for all $i$};
+
+  %---------------------------------------------------------------- stage 3
+  \node[lemP, below=8mm of O2] (P)
+        {\textbf{\Cref{lem:pernode}}:
+         Bernstein + union bound give\\
+         $|(\EL\vv)_i|\lesssim\sqrt{(1+\eta)\bze^2\log m/(\eta\,p)}$};
+
+  %---------------------------------------------------------------- synthesis
+  \node[goal, below=11mm of P] (T)
+        {$\displaystyle p\;>\;\frac{8(1+\eta)^3\,\bze^2\,\log m}{m\,(\rho-\eta\,\bze)^2}$};
+
+  %---------------------------------------------------------------- arrows
+  \draw[flow] (G) -- node[lab, above] {$\Dlam$} (O1);
+  \draw[flow] (B)   -- node[lab, above] {$\opnorm{\EL}$} (O1);
+  \draw[flow] (O1)  -- node[lab, right] {Neumann series for $w=\vvh-\vv$ converges} (N);
+  \draw[flow] (N)   -- node[lab, right] {substitute $w_i$ into \eqref{eq:entrywise}, discard $R$} (O2);
+  \draw[flow] ([xshift=-1.05cm]POP.south) |- node[lab, pos=0.75, above] {margin $|\vv_i|$} (O2.west);
+  \draw[flow] (O2)  -- node[lab, right] {bound $|(\EL\vv)_i|$ for all $i$, w.h.p.} (P);
+  \draw[uses] ([xshift=-1.55cm]POP.south) |-
+        node[lab, pos=0.7, above] {exact plateaus (\ref{asm:clock})} (P.west);
+  \draw[flow] (B.east) -- ++(0.3,0) |-
+        node[lab, pos=0.75, above] {same mask, node by node} (P.east);
+  \draw[flow] (P)   -- node[lab, right] {\textbf{Step 4}: solve for $p$} (T);
+
+  %---------------------------------------------------------------- bands
+  \begin{scope}[on background layer]
+    \node[band, inner ysep=4pt,
+          fit={(-8.2,0 |- Hpop.north) (-8.2,0 |- Hsmp.north) (7.95,0 |- G.south)}] (b1) {};
+    \foreach \nm/\top/\bot/\pad in {b2/N/O2/4pt, b3/P/P/9pt, b4/T/T/4pt}
+      \node[band, inner ysep=\pad,
+            fit={(-8.2,0 |- \top.north) (7.95,0 |- \bot.south)}] (\nm) {};
+  \end{scope}
+  \node[bandlab] at (b1.west) {Stage 1};
+  \node[bandlab] at (b2.west) {Stage 2};
+  \node[bandlab] at (b3.west) {Stage 3};
+\end{tikzpicture}
+\caption{Flow of the proof of \Cref{thm:main-sim}. The left column collects what the
+tree features give, which fixes the right-hand side of \eqref{eq:entrywise}; the right
+column collects what the random sampling model gives, which fixes the left-hand side.
+Coloured boxes are lemmas, white boxes the intermediate statements that link them. Stage~1 meets the two in the
+strong-signal regime $\opnorm{\EL}<\Dlam$; Stage~2 uses it to reduce the
+$\ell_\infty$ criterion to one scalar per node; Stage~3 bounds that scalar; Step~4
+solves for $p$, giving the rate \eqref{eq:main_rate}. The dashed arrow marks the one step that needs $\vv$
+\emph{exactly} piecewise constant. Proofs are in
+\Cref{app:comp1,app:comp2,app:comp3}.}
+\label{fig:proof-flow}
+\end{figure}

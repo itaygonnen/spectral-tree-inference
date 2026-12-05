@@ -22,7 +22,7 @@ Under the hypotheses of \Cref{thm:main-sim}, the partition $\Pisp{\hat S}$ obtai
 
 Both figures below share one layout: one pair of panels per imbalance, at $\eta=1,5,10,15$ throughout. On the left, measured NMI against the sampling rate $p$, one curve per size, the curves running dark to light (viridis) with increasing size, and the red dashed line at the $0.90$ level that defines the empirical threshold $\hat p^\star$. On the right, $\hat p^\star$ against size on log-log axes, with a dotted reference of the shape \eqref{eq:main_rate} predicts, $\log m/m$, fitted to the measured points. Filled markers are measured; open markers are bounds rather than thresholds, a read-off pinned at either end of the $p$ grid, and are excluded from the fit.
 
-Along the similarity route the transition sharpens and shifts left as the size grows, and $\hat p^\star$ decays parallel to the reference at every $\eta$ on both data sets: on the closed-form matrix of \Cref{fig:pstar_synth}, and on the simulated phylogenies of \Cref{fig:pstar_gen}, where the coherence and gap identities of \Cref{prop:coherence} and \Cref{lem:gap} continue to hold despite off-model tree shapes and JC69 noise. The $\Theta(\log m/m)$ sample complexity of \eqref{eq:main_rate} therefore persists under finite-sequence estimation noise.
+Along the similarity route the transition sharpens and shifts left as the size grows, and $\hat p^\star$ decays parallel to the reference at every $\eta$ on both data sets: on the closed-form matrix of \Cref{fig:pstar_synth}, and on the simulated phylogenies of \Cref{fig:pstar_gen}, where the coherence and gap identities of \Cref{prop:coherence} and \Cref{lem:gap} continue to hold despite off-model tree shapes and JC69 noise. The $\Theta(\log m/m)$ sample complexity of \eqref{eq:main_rate} therefore survives finite-sequence estimation noise.
 
 \begin{figure}[t]
     \centering
@@ -87,7 +87,7 @@ Along the similarity route the transition sharpens and shifts left as the size g
     \end{subfigure}
     \caption{\textbf{Similarity route, simulated phylogenies.} Kingman trees carrying
     JC69 sequences, with $S$ estimated from the alignment rather than written down.
-    The $\log m/m$ decay of \Cref{fig:pstar_synth} persists under off-model tree shapes and
+    The $\log m/m$ decay of \Cref{fig:pstar_synth} survives off-model tree shapes and
     per-entry estimation noise.}
     \label{fig:pstar_gen}
 \end{figure}

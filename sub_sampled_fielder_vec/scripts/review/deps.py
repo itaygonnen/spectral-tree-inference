@@ -23,8 +23,10 @@ import sys
 from collections import defaultdict
 from pathlib import Path
 
-REPO_ROOT = Path(__file__).resolve().parents[2]
-SECTIONS = REPO_ROOT / "docs" / "overleafs" / "v11" / "sections"
+from . import config
+
+REPO_ROOT = config.REPO_ROOT
+SECTIONS = config.sections(config.WORKING)
 
 STATEMENT_ENVS = {
     "theorem", "lemma", "proposition", "corollary",
@@ -60,11 +62,22 @@ class Graph:
         self.dangling: list[tuple[str, str, int]] = []       # label, file, line
         self.proofs: dict[str, str] = {}            # label -> "file:line" of its proof
         self.cite_sites: dict[str, list[dict]] = defaultdict(list)  # label -> where it is cited
+        self.excluded: list[str] = []               # section files the master does not input
 
     # -- construction -------------------------------------------------------
-    def scan(self, sections: Path) -> "Graph":
-        for path in sorted(sections.glob("*.tex")):
-            self._scan_file(path)
+    def scan(self, sections: Path | None = None) -> "Graph":
+        """Scan the files the MASTER inputs, in its order -- never a directory glob.
+
+        A superseded section gets commented out of the master and left on disk, so a glob
+        reads labels that are not in the document. v10.5 has seven labels duplicated that
+        way, and a graph built from both copies is wrong while looking entirely plausible.
+        """
+        base = sections or SECTIONS
+        parts = document(base)
+        live = {d["file"] for d in parts}
+        self.excluded = sorted(p.name for p in base.glob("*.tex") if p.name not in live)
+        for part in parts:
+            self._scan_file(base / part["file"])
         self._resolve()
         return self
 
@@ -137,7 +150,16 @@ class Graph:
                     last_stmt, in_stmt = in_stmt, None
 
     def _resolve(self) -> None:
+        # A proof title is not a dependency -- `\begin{proof}[Proof of \Cref{X}]` means
+        # "this proves X", not "this uses X" -- so it is kept out of the citation graph.
+        # It still has to EXIST: a proof of a statement the document no longer contains
+        # is a dangling reference, and the two in Appendix A are exactly that.
+        for label, where in self.proofs.items():
+            if label not in self.labels:
+                fname, _, line = where.rpartition(":")
+                self.dangling.append((label, fname, int(line)))
         self.dangling = [d for d in self.dangling if d[0] not in self.labels]
+        self.dangling.sort(key=lambda d: (d[1], d[2]))
         self.affected_by: dict[str, set[str]] = defaultdict(set)
         for citer, cited_set in self.cites.items():
             for cited in cited_set:
@@ -212,8 +234,16 @@ def document(sections: Path | None = None, master: Path | None = None) -> list[d
     appendices sort after the sections by luck, not by rule.
     """
     base = sections or SECTIONS
-    mst = master or (base.parent / "thesis_v11.tex")
-    order = INPUT_RE.findall(mst.read_text(encoding="utf-8")) if mst.is_file() else []
+    try:
+        mst = master or config.master(base.parent)
+    except FileNotFoundError:
+        mst = None
+    # Only UNCOMMENTED \input lines count: a section commented out of the master is not
+    # part of the document, however much of it is still sitting in the directory.
+    text = ""
+    if mst and mst.is_file():
+        text = "\n".join(l.split("%")[0] for l in mst.read_text(encoding="utf-8").splitlines())
+    order = INPUT_RE.findall(text)
     if not order:
         order = [p.stem for p in sorted(base.glob("*.tex"))]
     parts = []
@@ -280,6 +310,8 @@ def main(argv: list[str] | None = None) -> int:
     unreferenced = sorted(k for k in rest if k not in g.proofs)
     print(f"labels: {len(g.labels)}   statements: {len(stmts)}   "
           f"citing objects: {len(g.cites)}")
+    if g.excluded:
+        print(f"on disk but NOT in the document ({len(g.excluded)}): {', '.join(g.excluded)}")
     print(f"dangling references: {len(g.dangling)}")
     for label, fname, line in g.dangling:
         print(f"  DANGLING {label}  {fname}:{line}")

@@ -4,14 +4,115 @@
 \section{Proof Outline}\label{sec:outline}
 The proof of \Cref{thm:main-sim} compares two quantities evaluated at the same
 node: the entry-wise error $|\vvh_i-\vv_i|$ and the entry-wise margin $|\vv_i|$.
-It runs in three stages: population geometry fixes the margin and noise
+It runs in three stages --- population geometry fixes the margin and noise
 budget, a resolvent expansion reduces the error at each node to a scalar, and a
-per-node Bernstein bound controls that scalar. Imposing
-\eqref{eq:entrywise} then yields the rate \eqref{eq:main_rate}. Each stage is stated
+per-node Bernstein bound controls that scalar --- after which imposing
+\eqref{eq:entrywise} yields the rate \eqref{eq:main_rate}. Each stage is stated
 as a lemma; the proofs are in \Cref{app:comp1,app:comp2,app:comp3}.
+\Cref{fig:proof-flow} shows how the lemmas feed one another; it can serve as a
+map for the rest of this section.
+
+%------------------------------------------------------------------ proof map
+% Two lanes: population geometry (left) fixes the margin side of eq:entrywise,
+% the sampling mask (right) fixes the error side; the centre column is the
+% deterministic chain that reduces the l_inf criterion to a per-node scalar.
+\begin{figure}[t]
+\centering
+\footnotesize
+\tikzset{
+  box/.style={draw, rounded corners=3pt, align=center, inner sep=3pt,
+              minimum height=8mm},
+  stmt/.style={box, fill=white, draw=black!70},
+  lemA/.style={box, fill=blue!9,   draw=blue!55!black},
+  lemB/.style={box, fill=orange!12, draw=orange!75!black},
+  lemG/.style={box, fill=green!10, draw=green!45!black},
+  lemN/.style={box, fill=violet!9, draw=violet!60!black},
+  lemP/.style={box, fill=yellow!22, draw=yellow!45!black},
+  goal/.style={box, fill=red!8, draw=red!60!black, line width=1.1pt},
+  flow/.style={-{Stealth[length=2mm]}, black!75},
+  uses/.style={flow, dashed},
+  lab/.style={font=\scriptsize, inner sep=2pt},
+  band/.style={fill=black!4, draw=black!12, rounded corners=3pt, inner sep=0pt},
+  bandlab/.style={rotate=90, anchor=north, font=\scriptsize\bfseries,
+                  text=black!55, inner sep=3pt},
+  lane/.style={font=\scriptsize, align=center},
+}
+\begin{tikzpicture}
+  %---------------------------------------------------------------- stage 1
+  \node[stmt] (O1) at (0,0) {strong-signal regime\\ $\opnorm{\EL}<\Dlam$};
+  \node[lemG] (G) at (-4.2,0)
+        {\textbf{\Cref{lem:gap}} (spectral gap)\\
+         $\Dlam\ge m_{\min}(\rho-\eta\bze)>0$};
+  \node[lemA, anchor=south] (POP) at ($(G.north)+(-1.1,0.3)$)
+        {\textbf{\Cref{lem:A-decomp}}: two-plateau $\vv$,\\
+         $\min_i|\vv_i|=c_2$};
+  \node[lemB] (B) at (5.2,0)
+        {\textbf{\Cref{lem:B-bernstein}} (matrix Bernstein)\\
+         $\opnorm{\EL}\le\tilde C\sqrt{m\log m/p}$};
+  \node[lane, anchor=south] (Hpop) at ($(POP.north)+(0,0.12)$)
+        {\textbf{Tree features}\\
+         Def.~\ref{def:cfbm}, clock (\ref{asm:clock}), margin (\ref{asm:margin})};
+  \node[lane, anchor=south] (Hsmp) at ($(POP.north -| B)+(0,0.12)$)
+        {\textbf{Sampling model}\\
+         entries observed w.p.\ $p$, \eqref{eq:sampling_estimator}};
+
+  %---------------------------------------------------------------- stage 2
+  \node[lemN, anchor=north] (N) at ($(G.south -| O1)+(0,-0.75)$)
+        {\textbf{\Cref{lem:neumann}} (Neumann) and \Cref{lem:C-remainder}\\
+         $w_i=-(\EL\vv)_i/\Dlam+R_i$,\; $R$ second order};
+  \node[stmt, below=6mm of N] (O2)
+        {per-node form of \eqref{eq:entrywise}, \eqref{eq:per-node-cond}\\
+         $|(\EL\vv)_i|<\Dlam\,|\vv_i|$ for all $i$};
+
+  %---------------------------------------------------------------- stage 3
+  \node[lemP, below=8mm of O2] (P)
+        {\textbf{\Cref{lem:pernode}}:
+         Bernstein + union bound give\\
+         $|(\EL\vv)_i|\lesssim\sqrt{(1+\eta)\bze^2\log m/(\eta\,p)}$};
+
+  %---------------------------------------------------------------- synthesis
+  \node[goal, below=11mm of P] (T)
+        {$\displaystyle p\;>\;\frac{8(1+\eta)^3\,\bze^2\,\log m}{m\,(\rho-\eta\,\bze)^2}$};
+
+  %---------------------------------------------------------------- arrows
+  \draw[flow] (G) -- node[lab, above] {$\Dlam$} (O1);
+  \draw[flow] (B)   -- node[lab, above] {$\opnorm{\EL}$} (O1);
+  \draw[flow] (O1)  -- node[lab, right] {Neumann series for $w=\vvh-\vv$ converges} (N);
+  \draw[flow] (N)   -- node[lab, right] {substitute $w_i$ into \eqref{eq:entrywise}, discard $R$} (O2);
+  \draw[flow] ([xshift=-0.75cm]POP.south) |- node[lab, pos=0.75, above] {margin $|\vv_i|$} (O2.west);
+  \draw[flow] (O2)  -- node[lab, right] {bound $|(\EL\vv)_i|$ for all $i$, w.h.p.} (P);
+  \draw[uses] ([xshift=-1.35cm]POP.south) |-
+        node[lab, pos=0.7, above] {exact plateaus (\ref{asm:clock})} (P.west);
+  \draw[flow] (B.east) -- ++(0.3,0) |-
+        node[lab, pos=0.75, above] {same mask, node by node} (P.east);
+  \draw[flow] (P)   -- node[lab, right] {\textbf{Step 4}: solve for $p$} (T);
+
+  %---------------------------------------------------------------- bands
+  \begin{scope}[on background layer]
+    \node[band, inner ysep=4pt,
+          fit={(-8.2,0 |- Hpop.north) (-8.2,0 |- Hsmp.north) (7.95,0 |- G.south)}] (b1) {};
+    \foreach \nm/\top/\bot/\pad in {b2/N/O2/4pt, b3/P/P/9pt, b4/T/T/4pt}
+      \node[band, inner ysep=\pad,
+            fit={(-8.2,0 |- \top.north) (7.95,0 |- \bot.south)}] (\nm) {};
+  \end{scope}
+  \node[bandlab] at (b1.west) {Stage 1};
+  \node[bandlab] at (b2.west) {Stage 2};
+  \node[bandlab] at (b3.west) {Stage 3};
+\end{tikzpicture}
+\caption{Flow of the proof of \Cref{thm:main-sim}. The left column collects what the
+tree features give, which fixes the right-hand side of \eqref{eq:entrywise}; the right
+column collects what the random sampling model gives, which fixes the left-hand side.
+Coloured boxes are lemmas, white boxes the intermediate statements that link them. Stage~1 meets the two in the
+strong-signal regime $\opnorm{\EL}<\Dlam$; Stage~2 uses it to reduce the
+$\ell_\infty$ criterion to one scalar per node; Stage~3 bounds that scalar; Step~4
+solves for $p$, giving the rate \eqref{eq:main_rate}. The dashed arrow marks the one step that needs $\vv$
+\emph{exactly} piecewise constant. Proofs are in
+\Cref{app:comp1,app:comp2,app:comp3}.}
+\label{fig:proof-flow}
+\end{figure}
 
 \emph{Stage 1 (population geometry and noise budget).} The same imbalance $\eta$
-sets both sides of \eqref{eq:entrywise} at once: it fixes the margin and the
+sets both sides of \eqref{eq:entrywise} at once --- it fixes the margin and the
 spectral gap through the piecewise-constant Fiedler vector of
 \Cref{lem:A-decomp} and the gap bound of \Cref{lem:gap}, kept positive by
 \Cref{asm:margin}, while on the other side matrix Bernstein applied to the
@@ -62,7 +163,7 @@ strong-signal regime of Stage 1.
 
 \emph{Stage 3 (per-node concentration).} The surviving scalar $(\EL\vv)_i$ is a
 sum of independent, mean-zero increments, each carrying the factor $\vv_i-\vv_j$.
-Every within-block increment therefore vanishes \emph{exactly}: this is a
+Every within-block increment therefore vanishes \emph{exactly} --- this is a
 cancellation, not a bound, and it rests on the clock (\Cref{asm:clock}) making
 $\vv$ exactly piecewise constant, so it is the one step that would degrade if the
 cross-block were only approximately constant. Only cross-block pairs survive,
@@ -82,7 +183,7 @@ at $\delta=\delta_0/m$ gives, \hp\ uniformly over $i$,
 \noindent The increment representation, the cancellation of the within-block
 pairs, the per-node variance $\sigma_2^2$ and the proof are in
 \Cref{app:comp3b}. This is the step that realises the $\sqrt m$ saving that the
-Davis--Kahan route does not achieve: the variance of the increment sum is smaller than
+Davis--Kahan route forfeits: the variance of the increment sum is smaller than
 $\opnorm{\EL}^2$ by a factor $m$, and it is this per-coordinate saving that turns
 \eqref{eq:entrywise} into the rate \eqref{eq:main_rate}; \Cref{app:compare} runs
 the two routes side by side and \Cref{rem:E-compare} reports the ratio. The three
@@ -97,10 +198,12 @@ places $\opnorm{\EL}$ below it.
 \emph{Step 2 (entry-wise reduction).} \Cref{lem:neumann} is therefore applicable
 and gives $w_i=-(\EL\vv)_i/\Dlam+R_i$; discarding $R$ as lower order against
 $c_2$ reduces \eqref{eq:entrywise} to the per-node condition
-$|(\EL\vv)_i|<\Dlam|\vv_i|$ holding at every node $i$.
+\begin{equation}\label{eq:per-node-cond}
+   |(\EL\vv)_i|<\Dlam\,|\vv_i|\qquad\text{for every node } i.
+\end{equation}
 
 \emph{Step 3 (concentration).} \Cref{lem:pernode} bounds the left-hand side of
-that condition uniformly over the $m$ nodes.
+\eqref{eq:per-node-cond} uniformly over the $m$ nodes.
 
 \emph{Step 4 (synthesis).} The per-node condition is tightest on clade $C_2$, since
 $\eta\ge1$. Squaring $\sqrt{8\sigma_2^2\log m}<\Dlam c_2$ and substituting

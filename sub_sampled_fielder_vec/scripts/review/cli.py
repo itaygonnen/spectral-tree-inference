@@ -23,7 +23,8 @@ from pathlib import Path
 
 from . import deps, register
 
-V10 = register.REPO_ROOT / "docs" / "overleafs" / "v10"
+V10 = register.config.BASELINE_DIR   # the frozen baseline this delta is measured against
+MASTER = register.config.master(register.config.WORKING)
 V11 = register.V11
 
 
@@ -37,7 +38,7 @@ def read_decisions(path: Path) -> dict[str, dict]:
 
 
 def undefined_count() -> int | None:
-    log = V11 / "thesis_v11.log"
+    log = MASTER.with_suffix(".log")
     if not log.is_file():
         return None
     return sum(1 for line in log.read_text(encoding="utf-8", errors="ignore").splitlines()
@@ -46,7 +47,7 @@ def undefined_count() -> int | None:
 
 def build() -> int | None:
     proc = subprocess.run(
-        ["latexmk", "-pdf", "-interaction=nonstopmode", "thesis_v11.tex"],
+        ["latexmk", "-pdf", "-interaction=nonstopmode", MASTER.name],
         cwd=V11, capture_output=True, text=True)
     if proc.returncode not in (0, 12):     # 12 = latexmk "errors in the log"
         print(proc.stdout[-1500:], file=sys.stderr)
@@ -174,9 +175,11 @@ def cmd_reanchor(args) -> int:
 def cmd_delta(args) -> int:
     proc = subprocess.run(["diff", "-ru", str(V10 / "sections"), str(V11 / "sections")],
                           capture_output=True, text=True)
+    names = f"{register.config.WORKING}/sections vs {register.config.BASELINE}/sections"
     if not proc.stdout.strip():
-        print("v11/sections is identical to v10/sections")
+        print(f"identical: {names}")
         return 0
+    print(f"# {names}")
     print(proc.stdout)
     return 0
 
