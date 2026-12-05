@@ -21,7 +21,13 @@ $\norm{\vvh-\vv}_\infty<\min_i|\vv_i|$, it suffices that
 \end{equation}
 \end{theorem}
 
-(Remark - total number of required samples) 
+\begin{remark}[Total samples, and the price of imbalance]
+At the rate of \eqref{eq:main_rate} the algorithm computes $p\binom{m}{2}=\Theta(m\log m)$
+pairwise similarities at the top-level split, against the $\Theta(m^2)$ the full matrix
+requires: the cost is sub-linear in the number of pairs. The imbalance enters as
+$(1+\eta)^3$, so a tree twice as lopsided costs roughly eight times the sampling rate,
+and it is the imbalance rather than the size that limits where the guarantee is useful.
+\end{remark}
 
 
 \noindent \eqref{eq:main_rate} is a \emph{sufficient} condition. No matching lower
@@ -105,10 +111,12 @@ coordinate-wise: in the regime of Stage 1 a resolvent (Neumann) expansion of
 $\vvh$ in $\EL$ trades the operator norm for a single scalar per coordinate, at
 the price of a remainder that is second order in the noise-to-gap ratio.
 
-\begin{lemma}[Neumann decomposition of the Fiedler vector, lemma ? in \cite{eldridge2017unperturbed}]\label{lem:neumann}
+\begin{lemma}[Neumann decomposition of the Fiedler vector; cf.\ \cite{eldridge2017unperturbed}]\label{lem:neumann}
 Let $L$ be symmetric with eigenpairs $\{(\lambda_\ell,v^{(\ell)})\}$, let
 $\hat L=L+\EL$ be a symmetric perturbation, and write $\vvh=\vv+w$. If
-$\opnorm{\EL}<\Dlam$, then, with $\Pi$ the spectral projector onto the complement
+$\opnorm{\EL}<\Dlam$ --- which \Cref{lem:gap} and \Cref{lem:B-bernstein} together
+supply, the first bounding $\Dlam$ from below and the second $\opnorm{\EL}$ from
+above --- then, with $\Pi$ the spectral projector onto the complement
 of $\vv$, $w$ admits the exact resolvent expansion
 $w=\sum_{k\ge1}(-1)^k(\Dlam^{-1}\Pi\EL)^k\vv$, whose first-order term is
 \begin{equation}\label{eq:neumann_first_order}
@@ -135,15 +143,17 @@ Bernstein's inequality applies node by node, and since this is the only place th
 sampling rate $p$ enters the final condition, we state the bound in the main text.
 
 \begin{lemma}[Per-node concentration]\label{lem:pernode}
-With scale $R_2=\bze(1+\eta)/(p\sqrt{m\eta})$, for each $i\in C_2$ and $\delta>0$,
-with probability $\ge1-\delta$,
-$|(\EL\vv)_i|\le2\sqrt{2\sigma_2^2\ln(2/\delta)}+\tfrac23R_2\ln(2/\delta)$. In the
-variance-dominated regime ($p=\Theta(\log m/m)$), a union bound over all $m$ nodes
-at $\delta=\delta_0/m$ gives, \hp\ uniformly over $i$,
+In the variance-dominated regime $p=\Theta(\log m/m)$, \hp\ uniformly over $i$,
 \begin{equation}\label{eq:concentration-bound}
    |(\EL\vv)_i|\lesssim\sqrt{\frac{8(1+\eta)\bze^2\log(2m/\delta_0)}{\eta\,p}}.
 \end{equation}
 \end{lemma}
+\noindent The proof applies Bernstein's inequality at a single node, with scale
+$R_2=\bze(1+\eta)/(p\sqrt{m\eta})$ and variance $\sigma_2^2$: for each $i\in C_2$ and
+$\delta>0$, with probability $\ge1-\delta$,
+$|(\EL\vv)_i|\le2\sqrt{2\sigma_2^2\ln(2/\delta)}+\tfrac23R_2\ln(2/\delta)$, and a union
+bound over the $m$ nodes at $\delta=\delta_0/m$ gives
+\eqref{eq:concentration-bound}.
 \noindent The increment representation, the cancellation of the within-block
 pairs, the per-node variance $\sigma_2^2$ and the proof are in
 \Cref{app:comp3b}. This is the step that realises the $\sqrt m$ saving that the

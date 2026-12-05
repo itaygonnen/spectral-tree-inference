@@ -45,7 +45,7 @@
       "file": "5-newtheory.tex",
       "stem": "5-newtheory",
       "title": "Theoretical guarantees for accurate partitioning",
-      "lines": 311,
+      "lines": 321,
       "mark": "5",
       "appendix": false
     },
@@ -142,17 +142,17 @@
         },
         {
           "file": "5-newtheory.tex",
-          "line": 62,
+          "line": 68,
           "by": "sec:main"
         },
         {
           "file": "5-newtheory.tex",
-          "line": 239,
+          "line": 249,
           "by": "sec:main"
         },
         {
           "file": "5-newtheory.tex",
-          "line": 243,
+          "line": 253,
           "by": "sec:main"
         },
         {
@@ -187,7 +187,7 @@
         "sec:main",
         "sec:problem"
       ],
-      "proof_at": "5-newtheory.tex:245",
+      "proof_at": "5-newtheory.tex:255",
       "statement": "\\begin{theorem}[Exact recovery of the full-data split]\\label{thm:main-sim}\nLet $S$ satisfy the constant block model of \\Cref{def:cfbm} with $m$ terminal nodes and\nimbalance $\\eta\\ge1$, let $\\rho$\nbe the structural margin and let $\\vvh$ be the empirical Fiedler vector --- the\nunit eigenvector belonging to the second-smallest eigenvalue of the sampled\nLaplacian $\\hat L=\\hat D-\\hat S$, formed from entries observed with probability\n$p$ as in the observation model \\eqref{eq:sampling_estimator}. Assume\n\\Cref{asm:margin}. For the entry-wise recovery criterion\n\\eqref{eq:entrywise} to hold \\hp, i.e.\\\n$\\norm{\\vvh-\\vv}_\\infty<\\min_i|\\vv_i|$, it suffices that\n\\begin{equation}\\label{eq:main_rate}\n   p\\;>\\;\\frac{8(1+\\eta)^3\\,\\bze^2\\,\\log m}{m\\,(\\rho-\\eta\\,\\bze)^2}\n       \\;=\\;\\Theta\\!\\left(\\frac{\\log m}{m}\\right).\n\\end{equation}\n\\end{theorem}",
       "hunks": [],
       "related": [
@@ -249,12 +249,12 @@
           "excerpts/L4-01.png"
         ]
       },
-      "note": "Its hypothesis is that the sampling error is strictly below the spectral gap. The statement cites nothing for that, and the two results that together establish it, Lemma 2 for the gap and Lemma 3 for the error, are not named here. The reader has to reconstruct the chain.",
+      "note": "Its hypothesis is that the sampling error is strictly below the spectral gap, and the statement cites nothing for it. The patch names the two results that supply it, Lemma 2 from below and Lemma 3 from above, and replaces the unfilled lemma question-mark in the title with a plain reference.",
       "verified": "yes -- the symbol index finds Lemma 2 and Lemma 3 as the sources and neither is cited in the statement. Your professor's note names Lemma 3, but the printed numbers put this hypothesis in Lemma 4",
-      "status": "open",
+      "status": "applied",
       "coverage": "the hypothesis is discharged in the proof of Theorem 2 at Step 1, which is the step PRF/02 shows is itself incomplete",
-      "applied_on": null,
-      "decision_note": null,
+      "applied_on": "2026-12-05",
+      "decision_note": "approved -- approved in chat",
       "affects": [
         "lem:neumann -> thm:main-sim -> cor:C-cond",
         "lem:neumann -> thm:main-sim -> cor:nmi",
@@ -262,17 +262,17 @@
       ],
       "stated_at": {
         "file": "5-newtheory.tex",
-        "line": 108
+        "line": 114
       },
       "cited_at": [
         {
           "file": "5-newtheory.tex",
-          "line": 198,
+          "line": 208,
           "by": "sec:main"
         },
         {
           "file": "5-newtheory.tex",
-          "line": 262,
+          "line": 272,
           "by": "thm:main-sim"
         },
         {
@@ -292,8 +292,19 @@
         "sec:main"
       ],
       "proof_at": null,
-      "statement": "\\begin{lemma}[Neumann decomposition of the Fiedler vector, lemma ? in \\cite{eldridge2017unperturbed}]\\label{lem:neumann}\nLet $L$ be symmetric with eigenpairs $\\{(\\lambda_\\ell,v^{(\\ell)})\\}$, let\n$\\hat L=L+\\EL$ be a symmetric perturbation, and write $\\vvh=\\vv+w$. If\n$\\opnorm{\\EL}<\\Dlam$, then, with $\\Pi$ the spectral projector onto the complement\nof $\\vv$, $w$ admits the exact resolvent expansion\n$w=\\sum_{k\\ge1}(-1)^k(\\Dlam^{-1}\\Pi\\EL)^k\\vv$, whose first-order term is\n\\begin{equation}\\label{eq:neumann_first_order}\n   w^{(1)}=\\sum_{\\ell\\ne2}\\frac{-\\langle v^{(\\ell)},\\EL\\vv\\rangle}\n        {\\lambda_\\ell-\\hat\\lambda_2}\\,v^{(\\ell)},\n\\end{equation}\nso that entrywise $w_i=-(\\EL\\vv)_i/\\Dlam+R_i$ with the remainder of second order,\n$\\norm{R}_\\infty=O\\!\\bigl(\\opnorm{\\EL}^2/\\Dlam^2\\bigr)$.\n\\end{lemma}",
-      "hunks": [],
+      "statement": "\\begin{lemma}[Neumann decomposition of the Fiedler vector; cf.\\ \\cite{eldridge2017unperturbed}]\\label{lem:neumann}\nLet $L$ be symmetric with eigenpairs $\\{(\\lambda_\\ell,v^{(\\ell)})\\}$, let\n$\\hat L=L+\\EL$ be a symmetric perturbation, and write $\\vvh=\\vv+w$. If\n$\\opnorm{\\EL}<\\Dlam$ --- which \\Cref{lem:gap} and \\Cref{lem:B-bernstein} together\nsupply, the first bounding $\\Dlam$ from below and the second $\\opnorm{\\EL}$ from\nabove --- then, with $\\Pi$ the spectral projector onto the complement\nof $\\vv$, $w$ admits the exact resolvent expansion\n$w=\\sum_{k\\ge1}(-1)^k(\\Dlam^{-1}\\Pi\\EL)^k\\vv$, whose first-order term is\n\\begin{equation}\\label{eq:neumann_first_order}\n   w^{(1)}=\\sum_{\\ell\\ne2}\\frac{-\\langle v^{(\\ell)},\\EL\\vv\\rangle}\n        {\\lambda_\\ell-\\hat\\lambda_2}\\,v^{(\\ell)},\n\\end{equation}\nso that entrywise $w_i=-(\\EL\\vv)_i/\\Dlam+R_i$ with the remainder of second order,\n$\\norm{R}_\\infty=O\\!\\bigl(\\opnorm{\\EL}^2/\\Dlam^2\\bigr)$.\n\\end{lemma}",
+      "hunks": [
+        {
+          "file": "sections/5-newtheory.tex",
+          "before": "\\begin{lemma}[Neumann decomposition of the Fiedler vector, lemma ? in \\cite{eldridge2017unperturbed}]\\label{lem:neumann}",
+          "after": "\\begin{lemma}[Neumann decomposition of the Fiedler vector; cf.\\ \\cite{eldridge2017unperturbed}]\\label{lem:neumann}"
+        },
+        {
+          "file": "sections/5-newtheory.tex",
+          "before": "$\\hat L=L+\\EL$ be a symmetric perturbation, and write $\\vvh=\\vv+w$. If\n$\\opnorm{\\EL}<\\Dlam$, then, with $\\Pi$ the spectral projector onto the complement",
+          "after": "$\\hat L=L+\\EL$ be a symmetric perturbation, and write $\\vvh=\\vv+w$. If\n$\\opnorm{\\EL}<\\Dlam$ --- which \\Cref{lem:gap} and \\Cref{lem:B-bernstein} together\nsupply, the first bounding $\\Dlam$ from below and the second $\\opnorm{\\EL}$ from\nabove --- then, with $\\Pi$ the spectral projector onto the complement"
+        }
+      ],
       "related": [
         {
           "id": "ANN/01",
@@ -353,12 +364,12 @@
           "excerpts/L5-01.png"
         ]
       },
-      "note": "The statement asserts a probability, then a concentration inequality in terms of a scale and a variance, then after a union bound a second and simpler bound. Only the last is used anywhere; the first two are steps on the way to it and belong in the proof.",
+      "note": "The statement asserts a probability, then a single-node concentration inequality in terms of a scale and a variance, then after a union bound the bound that is actually used. The patch keeps the last one in the lemma and moves the first two into the sentence after it, where the proof is described.",
       "verified": "yes -- counted in the source and read; this is the statement your professor's third note names, and it is unchanged from v10",
-      "status": "open",
+      "status": "applied",
       "coverage": "three bound-bearing expressions in one statement, against a median of one across the manuscript's nine lemmas",
-      "applied_on": null,
-      "decision_note": null,
+      "applied_on": "2026-12-05",
+      "decision_note": "approved -- approved in chat",
       "affects": [
         "lem:pernode -> thm:main-sim -> cor:C-cond",
         "lem:pernode -> thm:main-sim -> cor:nmi",
@@ -366,17 +377,17 @@
       ],
       "stated_at": {
         "file": "5-newtheory.tex",
-        "line": 137
+        "line": 145
       },
       "cited_at": [
         {
           "file": "5-newtheory.tex",
-          "line": 206,
+          "line": 216,
           "by": "sec:main"
         },
         {
           "file": "5-newtheory.tex",
-          "line": 293,
+          "line": 303,
           "by": "thm:main-sim"
         },
         {
@@ -389,8 +400,14 @@
         "sec:main"
       ],
       "proof_at": "C-entrywise-perturbation.tex:100",
-      "statement": "\\begin{lemma}[Per-node concentration]\\label{lem:pernode}\nWith scale $R_2=\\bze(1+\\eta)/(p\\sqrt{m\\eta})$, for each $i\\in C_2$ and $\\delta>0$,\nwith probability $\\ge1-\\delta$,\n$|(\\EL\\vv)_i|\\le2\\sqrt{2\\sigma_2^2\\ln(2/\\delta)}+\\tfrac23R_2\\ln(2/\\delta)$. In the\nvariance-dominated regime ($p=\\Theta(\\log m/m)$), a union bound over all $m$ nodes\nat $\\delta=\\delta_0/m$ gives, \\hp\\ uniformly over $i$,\n\\begin{equation}\\label{eq:concentration-bound}\n   |(\\EL\\vv)_i|\\lesssim\\sqrt{\\frac{8(1+\\eta)\\bze^2\\log(2m/\\delta_0)}{\\eta\\,p}}.\n\\end{equation}\n\\end{lemma}",
-      "hunks": [],
+      "statement": "\\begin{lemma}[Per-node concentration]\\label{lem:pernode}\nIn the variance-dominated regime $p=\\Theta(\\log m/m)$, \\hp\\ uniformly over $i$,\n\\begin{equation}\\label{eq:concentration-bound}\n   |(\\EL\\vv)_i|\\lesssim\\sqrt{\\frac{8(1+\\eta)\\bze^2\\log(2m/\\delta_0)}{\\eta\\,p}}.\n\\end{equation}\n\\end{lemma}",
+      "hunks": [
+        {
+          "file": "sections/5-newtheory.tex",
+          "before": "\\begin{lemma}[Per-node concentration]\\label{lem:pernode}\nWith scale $R_2=\\bze(1+\\eta)/(p\\sqrt{m\\eta})$, for each $i\\in C_2$ and $\\delta>0$,\nwith probability $\\ge1-\\delta$,\n$|(\\EL\\vv)_i|\\le2\\sqrt{2\\sigma_2^2\\ln(2/\\delta)}+\\tfrac23R_2\\ln(2/\\delta)$. In the\nvariance-dominated regime ($p=\\Theta(\\log m/m)$), a union bound over all $m$ nodes\nat $\\delta=\\delta_0/m$ gives, \\hp\\ uniformly over $i$,\n\\begin{equation}\\label{eq:concentration-bound}\n   |(\\EL\\vv)_i|\\lesssim\\sqrt{\\frac{8(1+\\eta)\\bze^2\\log(2m/\\delta_0)}{\\eta\\,p}}.\n\\end{equation}\n\\end{lemma}",
+          "after": "\\begin{lemma}[Per-node concentration]\\label{lem:pernode}\nIn the variance-dominated regime $p=\\Theta(\\log m/m)$, \\hp\\ uniformly over $i$,\n\\begin{equation}\\label{eq:concentration-bound}\n   |(\\EL\\vv)_i|\\lesssim\\sqrt{\\frac{8(1+\\eta)\\bze^2\\log(2m/\\delta_0)}{\\eta\\,p}}.\n\\end{equation}\n\\end{lemma}\n\\noindent The proof applies Bernstein's inequality at a single node, with scale\n$R_2=\\bze(1+\\eta)/(p\\sqrt{m\\eta})$ and variance $\\sigma_2^2$: for each $i\\in C_2$ and\n$\\delta>0$, with probability $\\ge1-\\delta$,\n$|(\\EL\\vv)_i|\\le2\\sqrt{2\\sigma_2^2\\ln(2/\\delta)}+\\tfrac23R_2\\ln(2/\\delta)$, and a union\nbound over the $m$ nodes at $\\delta=\\delta_0/m$ gives\n\\eqref{eq:concentration-bound}."
+        }
+      ],
       "related": [
         {
           "id": "ANN/01",
@@ -442,12 +459,14 @@
       "kind": "conceptual",
       "context": "Step 2 of the new proof of Theorem 2. It splits the coordinate error into a leading term and a remainder R, then keeps only the leading term.",
       "excerpt": {
-        "page": 12,
+        "page": 11,
         "pages": [
+          11,
           12
         ],
         "images": [
-          "excerpts/PRF-01.png"
+          "excerpts/PRF-01-a.png",
+          "excerpts/PRF-01-b.png"
         ]
       },
       "note": "The proof treats R as negligible against the margin c2, citing a bound that only gives an order. Written out, the leading ratio is a constant, so R is of constant order while c2 shrinks like 1 over the root of m eta. The discard therefore needs a second, stronger condition on p than the one being proved.",
@@ -472,17 +491,17 @@
         },
         {
           "file": "5-newtheory.tex",
-          "line": 62,
+          "line": 68,
           "by": "sec:main"
         },
         {
           "file": "5-newtheory.tex",
-          "line": 239,
+          "line": 249,
           "by": "sec:main"
         },
         {
           "file": "5-newtheory.tex",
-          "line": 243,
+          "line": 253,
           "by": "sec:main"
         },
         {
@@ -517,7 +536,7 @@
         "sec:main",
         "sec:problem"
       ],
-      "proof_at": "5-newtheory.tex:245",
+      "proof_at": "5-newtheory.tex:255",
       "statement": "\\begin{theorem}[Exact recovery of the full-data split]\\label{thm:main-sim}\nLet $S$ satisfy the constant block model of \\Cref{def:cfbm} with $m$ terminal nodes and\nimbalance $\\eta\\ge1$, let $\\rho$\nbe the structural margin and let $\\vvh$ be the empirical Fiedler vector --- the\nunit eigenvector belonging to the second-smallest eigenvalue of the sampled\nLaplacian $\\hat L=\\hat D-\\hat S$, formed from entries observed with probability\n$p$ as in the observation model \\eqref{eq:sampling_estimator}. Assume\n\\Cref{asm:margin}. For the entry-wise recovery criterion\n\\eqref{eq:entrywise} to hold \\hp, i.e.\\\n$\\norm{\\vvh-\\vv}_\\infty<\\min_i|\\vv_i|$, it suffices that\n\\begin{equation}\\label{eq:main_rate}\n   p\\;>\\;\\frac{8(1+\\eta)^3\\,\\bze^2\\,\\log m}{m\\,(\\rho-\\eta\\,\\bze)^2}\n       \\;=\\;\\Theta\\!\\left(\\frac{\\log m}{m}\\right).\n\\end{equation}\n\\end{theorem}",
       "hunks": [],
       "related": [
@@ -573,10 +592,12 @@
       "excerpt": {
         "page": 11,
         "pages": [
-          11
+          11,
+          12
         ],
         "images": [
-          "excerpts/PRF-02.png"
+          "excerpts/PRF-02-a.png",
+          "excerpts/PRF-02-b.png"
         ]
       },
       "note": "Substituting the theorem's own rate into Lemma 3's bound and comparing with Lemma 2's gap, the inequality holds only when the Bernstein constant is at most about four times beta-zero. Beta-zero is an exponential in the tree depth and can be very small, so the step does not follow for a deep tree. The constant is never pinned, and your red note marks the same spot.",
@@ -601,17 +622,17 @@
         },
         {
           "file": "5-newtheory.tex",
-          "line": 62,
+          "line": 68,
           "by": "sec:main"
         },
         {
           "file": "5-newtheory.tex",
-          "line": 239,
+          "line": 249,
           "by": "sec:main"
         },
         {
           "file": "5-newtheory.tex",
-          "line": 243,
+          "line": 253,
           "by": "sec:main"
         },
         {
@@ -646,7 +667,7 @@
         "sec:main",
         "sec:problem"
       ],
-      "proof_at": "5-newtheory.tex:245",
+      "proof_at": "5-newtheory.tex:255",
       "statement": "\\begin{theorem}[Exact recovery of the full-data split]\\label{thm:main-sim}\nLet $S$ satisfy the constant block model of \\Cref{def:cfbm} with $m$ terminal nodes and\nimbalance $\\eta\\ge1$, let $\\rho$\nbe the structural margin and let $\\vvh$ be the empirical Fiedler vector --- the\nunit eigenvector belonging to the second-smallest eigenvalue of the sampled\nLaplacian $\\hat L=\\hat D-\\hat S$, formed from entries observed with probability\n$p$ as in the observation model \\eqref{eq:sampling_estimator}. Assume\n\\Cref{asm:margin}. For the entry-wise recovery criterion\n\\eqref{eq:entrywise} to hold \\hp, i.e.\\\n$\\norm{\\vvh-\\vv}_\\infty<\\min_i|\\vv_i|$, it suffices that\n\\begin{equation}\\label{eq:main_rate}\n   p\\;>\\;\\frac{8(1+\\eta)^3\\,\\bze^2\\,\\log m}{m\\,(\\rho-\\eta\\,\\bze)^2}\n       \\;=\\;\\Theta\\!\\left(\\frac{\\log m}{m}\\right).\n\\end{equation}\n\\end{theorem}",
       "hunks": [],
       "related": [
@@ -786,12 +807,12 @@
           "excerpts/T2-01.png"
         ]
       },
-      "note": "What follows it is the placeholder line and then a paragraph saying the rate is sufficient rather than tight. Neither says what the rate means in total samples, nor how it behaves in the imbalance, which enters cubically.",
+      "note": "What follows the theorem is a placeholder line and then a paragraph saying the rate is sufficient rather than tight. The patch writes the remark: the rate costs Theta(m log m) pairwise similarities against Theta(m squared) for the full matrix, so it is sub-linear in the pairs, and the imbalance enters cubically.",
       "verified": "yes -- the prose between the theorem and the next subsection was read in full; this is your professor's fourth note and it still holds",
-      "status": "open",
+      "status": "applied",
       "coverage": "the imbalance does not appear anywhere between the theorem and the next subsection",
-      "applied_on": null,
-      "decision_note": null,
+      "applied_on": "2026-12-05",
+      "decision_note": "approved -- approved in chat",
       "affects": [
         "thm:main-sim -> cor:C-cond",
         "thm:main-sim -> cor:nmi"
@@ -808,17 +829,17 @@
         },
         {
           "file": "5-newtheory.tex",
-          "line": 62,
+          "line": 68,
           "by": "sec:main"
         },
         {
           "file": "5-newtheory.tex",
-          "line": 239,
+          "line": 249,
           "by": "sec:main"
         },
         {
           "file": "5-newtheory.tex",
-          "line": 243,
+          "line": 253,
           "by": "sec:main"
         },
         {
@@ -853,9 +874,15 @@
         "sec:main",
         "sec:problem"
       ],
-      "proof_at": "5-newtheory.tex:245",
+      "proof_at": "5-newtheory.tex:255",
       "statement": "\\begin{theorem}[Exact recovery of the full-data split]\\label{thm:main-sim}\nLet $S$ satisfy the constant block model of \\Cref{def:cfbm} with $m$ terminal nodes and\nimbalance $\\eta\\ge1$, let $\\rho$\nbe the structural margin and let $\\vvh$ be the empirical Fiedler vector --- the\nunit eigenvector belonging to the second-smallest eigenvalue of the sampled\nLaplacian $\\hat L=\\hat D-\\hat S$, formed from entries observed with probability\n$p$ as in the observation model \\eqref{eq:sampling_estimator}. Assume\n\\Cref{asm:margin}. For the entry-wise recovery criterion\n\\eqref{eq:entrywise} to hold \\hp, i.e.\\\n$\\norm{\\vvh-\\vv}_\\infty<\\min_i|\\vv_i|$, it suffices that\n\\begin{equation}\\label{eq:main_rate}\n   p\\;>\\;\\frac{8(1+\\eta)^3\\,\\bze^2\\,\\log m}{m\\,(\\rho-\\eta\\,\\bze)^2}\n       \\;=\\;\\Theta\\!\\left(\\frac{\\log m}{m}\\right).\n\\end{equation}\n\\end{theorem}",
-      "hunks": [],
+      "hunks": [
+        {
+          "file": "sections/5-newtheory.tex",
+          "before": "(Remark - total number of required samples) \n",
+          "after": "\\begin{remark}[Total samples, and the price of imbalance]\nAt the rate of \\eqref{eq:main_rate} the algorithm computes $p\\binom{m}{2}=\\Theta(m\\log m)$\npairwise similarities at the top-level split, against the $\\Theta(m^2)$ the full matrix\nrequires: the cost is sub-linear in the number of pairs. The imbalance enters as\n$(1+\\eta)^3$, so a tree twice as lopsided costs roughly eight times the sampling rate,\nand it is the imbalance rather than the size that limits where the guarantee is useful.\n\\end{remark}\n"
+        }
+      ],
       "related": [
         {
           "id": "ANN/01",

@@ -1,0 +1,9 @@
+{
+  "file": "sections/5-newtheory.tex",
+  "hunks": [
+    {
+      "anchor_old": "\\begin{lemma}[Per-node concentration]\\label{lem:pernode}\nWith scale $R_2=\\bze(1+\\eta)/(p\\sqrt{m\\eta})$, for each $i\\in C_2$ and $\\delta>0$,\nwith probability $\\ge1-\\delta$,\n$|(\\EL\\vv)_i|\\le2\\sqrt{2\\sigma_2^2\\ln(2/\\delta)}+\\tfrac23R_2\\ln(2/\\delta)$. In the\nvariance-dominated regime ($p=\\Theta(\\log m/m)$), a union bound over all $m$ nodes\nat $\\delta=\\delta_0/m$ gives, \\hp\\ uniformly over $i$,\n\\begin{equation}\\label{eq:concentration-bound}\n   |(\\EL\\vv)_i|\\lesssim\\sqrt{\\frac{8(1+\\eta)\\bze^2\\log(2m/\\delta_0)}{\\eta\\,p}}.\n\\end{equation}\n\\end{lemma}",
+      "replacement_new": "\\begin{lemma}[Per-node concentration]\\label{lem:pernode}\nIn the variance-dominated regime $p=\\Theta(\\log m/m)$, \\hp\\ uniformly over $i$,\n\\begin{equation}\\label{eq:concentration-bound}\n   |(\\EL\\vv)_i|\\lesssim\\sqrt{\\frac{8(1+\\eta)\\bze^2\\log(2m/\\delta_0)}{\\eta\\,p}}.\n\\end{equation}\n\\end{lemma}\n\\noindent The proof applies Bernstein's inequality at a single node, with scale\n$R_2=\\bze(1+\\eta)/(p\\sqrt{m\\eta})$ and variance $\\sigma_2^2$: for each $i\\in C_2$ and\n$\\delta>0$, with probability $\\ge1-\\delta$,\n$|(\\EL\\vv)_i|\\le2\\sqrt{2\\sigma_2^2\\ln(2/\\delta)}+\\tfrac23R_2\\ln(2/\\delta)$, and a union\nbound over the $m$ nodes at $\\delta=\\delta_0/m$ gives\n\\eqref{eq:concentration-bound}."
+    }
+  ]
+}

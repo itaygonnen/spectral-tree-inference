@@ -1,0 +1,9 @@
+{
+  "file": "sections/5-newtheory.tex",
+  "hunks": [
+    {
+      "anchor_old": "(Remark - total number of required samples) \n",
+      "replacement_new": "\\begin{remark}[Total samples, and the price of imbalance]\nAt the rate of \\eqref{eq:main_rate} the algorithm computes $p\\binom{m}{2}=\\Theta(m\\log m)$\npairwise similarities at the top-level split, against the $\\Theta(m^2)$ the full matrix\nrequires: the cost is sub-linear in the number of pairs. The imbalance enters as\n$(1+\\eta)^3$, so a tree twice as lopsided costs roughly eight times the sampling rate,\nand it is the imbalance rather than the size that limits where the guarantee is useful.\n\\end{remark}\n"
+    }
+  ]
+}

@@ -27,21 +27,25 @@
     ]
   },
   "PRF/01": {
-    "page": 12,
+    "page": 11,
     "pages": [
+      11,
       12
     ],
     "images": [
-      "excerpts/PRF-01.png"
+      "excerpts/PRF-01-a.png",
+      "excerpts/PRF-01-b.png"
     ]
   },
   "PRF/02": {
     "page": 11,
     "pages": [
-      11
+      11,
+      12
     ],
     "images": [
-      "excerpts/PRF-02.png"
+      "excerpts/PRF-02-a.png",
+      "excerpts/PRF-02-b.png"
     ]
   },
   "REF/01": {

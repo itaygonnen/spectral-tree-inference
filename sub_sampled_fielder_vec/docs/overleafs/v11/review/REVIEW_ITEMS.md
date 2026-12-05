@@ -97,13 +97,15 @@
 - **Severity:** material
 - **Kind:** presentational
 - **Context:** The Neumann expansion lemma, which converts an operator-norm bound into a coordinate-wise one.
-- **Item:** Its hypothesis is that the sampling error is strictly below the spectral gap. The statement cites nothing for that, and the two results that together establish it, Lemma 2 for the gap and Lemma 3 for the error, are not named here. The reader has to reconstruct the chain.
+- **Item:** Its hypothesis is that the sampling error is strictly below the spectral gap, and the statement cites nothing for it. The patch names the two results that supply it, Lemma 2 from below and Lemma 3 from above, and replaces the unfilled lemma question-mark in the title with a plain reference.
 - **Affects:** none
-- **Patch:** none
-- **Status:** open
+- **Patch:** review/patches/L4-01.json
+- **Status:** applied
 - **Verified:** yes -- the symbol index finds Lemma 2 and Lemma 3 as the sources and neither is cited in the statement. Your professor's note names Lemma 3, but the printed numbers put this hypothesis in Lemma 4
 - **Context:** The Neumann expansion lemma, which converts an operator-norm bound into a coordinate-wise one.
 - **Coverage:** the hypothesis is discharged in the proof of Theorem 2 at Step 1, which is the step PRF/02 shows is itself incomplete
+- **Applied:** 2026-12-05
+- **Decision:** approved -- approved in chat
 
 ### [L5/01] Lemma 5 states three bounds, so two of them are working
 - **Anchor:** sections/5-newtheory.tex:137 (lem:pernode)
@@ -113,13 +115,15 @@
 - **Severity:** material
 - **Kind:** presentational
 - **Context:** The per-node concentration lemma: it bounds the size of the sampling error at a single node, then at every node at once.
-- **Item:** The statement asserts a probability, then a concentration inequality in terms of a scale and a variance, then after a union bound a second and simpler bound. Only the last is used anywhere; the first two are steps on the way to it and belong in the proof.
+- **Item:** The statement asserts a probability, then a single-node concentration inequality in terms of a scale and a variance, then after a union bound the bound that is actually used. The patch keeps the last one in the lemma and moves the first two into the sentence after it, where the proof is described.
 - **Affects:** none
-- **Patch:** none
-- **Status:** open
+- **Patch:** review/patches/L5-01.json
+- **Status:** applied
 - **Verified:** yes -- counted in the source and read; this is the statement your professor's third note names, and it is unchanged from v10
 - **Context:** The per-node concentration lemma: it bounds the size of the sampling error at a single node, then at every node at once.
 - **Coverage:** three bound-bearing expressions in one statement, against a median of one across the manuscript's nine lemmas
+- **Applied:** 2026-12-05
+- **Decision:** approved -- approved in chat
 
 ### [T2/01] Theorem 2 is followed by an unwritten remark and no reading of the rate
 - **Anchor:** sections/5-newtheory.tex:8 (thm:main-sim)
@@ -129,13 +133,15 @@
 - **Severity:** material
 - **Kind:** presentational
 - **Context:** The main theorem gives a sufficient sampling rate of order log m over m.
-- **Item:** What follows it is the placeholder line and then a paragraph saying the rate is sufficient rather than tight. Neither says what the rate means in total samples, nor how it behaves in the imbalance, which enters cubically.
+- **Item:** What follows the theorem is a placeholder line and then a paragraph saying the rate is sufficient rather than tight. The patch writes the remark: the rate costs Theta(m log m) pairwise similarities against Theta(m squared) for the full matrix, so it is sub-linear in the pairs, and the imbalance enters cubically.
 - **Affects:** none
-- **Patch:** none
-- **Status:** open
+- **Patch:** review/patches/T2-01.json
+- **Status:** applied
 - **Verified:** yes -- the prose between the theorem and the next subsection was read in full; this is your professor's fourth note and it still holds
 - **Context:** The main theorem gives a sufficient sampling rate of order log m over m.
 - **Coverage:** the imbalance does not appear anywhere between the theorem and the next subsection
+- **Applied:** 2026-12-05
+- **Decision:** approved -- approved in chat
 
 ### [USE/01] Four numbered statements are never used
 - **Anchor:** sections/C-entrywise-perturbation.tex:11 (lem:C-series)

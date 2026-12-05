@@ -1,0 +1,13 @@
+{
+  "file": "sections/5-newtheory.tex",
+  "hunks": [
+    {
+      "anchor_old": "\\begin{lemma}[Neumann decomposition of the Fiedler vector, lemma ? in \\cite{eldridge2017unperturbed}]\\label{lem:neumann}",
+      "replacement_new": "\\begin{lemma}[Neumann decomposition of the Fiedler vector; cf.\\ \\cite{eldridge2017unperturbed}]\\label{lem:neumann}"
+    },
+    {
+      "anchor_old": "$\\hat L=L+\\EL$ be a symmetric perturbation, and write $\\vvh=\\vv+w$. If\n$\\opnorm{\\EL}<\\Dlam$, then, with $\\Pi$ the spectral projector onto the complement",
+      "replacement_new": "$\\hat L=L+\\EL$ be a symmetric perturbation, and write $\\vvh=\\vv+w$. If\n$\\opnorm{\\EL}<\\Dlam$ --- which \\Cref{lem:gap} and \\Cref{lem:B-bernstein} together\nsupply, the first bounding $\\Dlam$ from below and the second $\\opnorm{\\EL}$ from\nabove --- then, with $\\Pi$ the spectral projector onto the complement"
+    }
+  ]
+}

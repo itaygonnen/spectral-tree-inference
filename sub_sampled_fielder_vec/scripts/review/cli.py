@@ -48,7 +48,10 @@ def undefined_count() -> int | None:
 def build() -> int | None:
     proc = subprocess.run(
         ["latexmk", "-pdf", "-interaction=nonstopmode", MASTER.name],
-        cwd=V11, capture_output=True, text=True)
+        # errors="replace": the manuscript carries bytes latexmk echoes back that are not
+        # valid UTF-8 (a stray latin-1 superscript in an author annotation), and a decode
+        # error here would abort the apply AFTER the files were written.
+        cwd=V11, capture_output=True, text=True, errors="replace")
     if proc.returncode not in (0, 12):     # 12 = latexmk "errors in the log"
         print(proc.stdout[-1500:], file=sys.stderr)
     return undefined_count()
