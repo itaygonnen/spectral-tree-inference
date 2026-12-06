@@ -64,6 +64,12 @@ class SailfishSpec:
     # name because such a population is CONDITIONED: sharing a name -- and so a screen
     # cache -- with an unconditioned one would mix two different distributions.
     pooled: bool = False
+    # WHICH operator's eta the pool was conditioned on. It belongs in the name for the
+    # same reason ``pooled`` does: trees accepted on L(S)'s eta and trees accepted on
+    # L_sym's eta are two different populations, and a dataset that mixes them is one
+    # the name cannot describe. None/"S" keeps the plain ``_buckets`` every dataset on
+    # disk carries.
+    bucket_arm: Optional[str] = None
 
     def __post_init__(self):
         if self.n_taxa < 4:
@@ -108,7 +114,8 @@ class SailfishSpec:
         if self.has_indels:
             parts.append(f"indel{self.insertion_rate:g}-{self.deletion_rate:g}")
         if self.pooled:
-            parts.append("buckets")
+            arm = self.bucket_arm
+            parts.append("buckets" if arm in (None, "S") else f"buckets{arm}")
         return "_".join(parts)
 
     def stems(self) -> List[str]:

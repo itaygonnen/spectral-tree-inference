@@ -177,6 +177,8 @@ def spec_from(args: argparse.Namespace) -> SailfishSpec:
         tree_seed_base=args.tree_seed_base, msa_seed_base=args.msa_seed_base,
         iqtree_bin=args.iqtree_bin,
         tree_model=args.tree_model, bd_rates=tuple(args.bd_rates),
+        bucket_arm=_ops_for(args.gate)[0] if (args.fill_buckets or args.calibrate)
+        else None,
     )
 
 

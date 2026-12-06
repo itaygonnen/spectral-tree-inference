@@ -103,7 +103,17 @@ sbatch cluster/series.sbatch cluster/series_bdgen.json
 Each writes ONE run directory with all five sizes in it, and resubmitting the identical
 line resumes from the cache.
 
-Two things to know before launching all four:
+The buckets weigh **L_sym's** eta (`gate: valid_Lsym`), which is the point: measured over
+268 valid-L_sym trees, eta from L_sym has median 1.53, p99 4.39 and max 6.94, while eta
+from L(S) sits at 20-50. The pool is conditioned on that eta, and the dataset name says
+so -- `..._bucketsLsym`, never mixed with the `_buckets` sets already on disk, which were
+accepted on L(S)'s eta.
+
+At eta {1,3,5,7,10} that means eta1 and eta3 fill, eta5 is rare, and eta7 and eta10 will
+exhaust `max_attempts` (2000 per size). A bucket that cannot fill is reported short and
+left empty -- nothing is padded -- so the figure can simply drop it.
+
+Two more things to know before launching all four:
 
 - **eta 3 and eta 7 are new cells everywhere.** Nothing is pooled at those targets, and
   the eta_S mass sits well above them (median 20-50 on the simulated sets), so the

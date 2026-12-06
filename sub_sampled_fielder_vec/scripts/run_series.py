@@ -179,7 +179,8 @@ def main() -> int:
         sim = SailfishSpec(n_taxa=int(n), root_seq_size=int(cfg.get("seq_len", 1000)),
                            pooled=True, iqtree_bin=cfg.get("iqtree_bin"),
                            tree_model=str(cfg.get("tree_model", "yh")),
-                           bd_rates=tuple(cfg.get("bd_rates", (0.1, 0.05))))
+                           bd_rates=tuple(cfg.get("bd_rates", (0.1, 0.05))),
+                           bucket_arm=spec.arms_of_gate[0])
         if args.gather:
             print("  --gather: reading what is cached, filling nothing", flush=True)
         else:

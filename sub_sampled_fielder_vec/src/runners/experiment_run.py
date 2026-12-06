@@ -277,6 +277,11 @@ class RunSpec:
     def arms(self) -> List[str]:
         return [ARM_OF[k] for k in self.operators]
 
+    @property
+    def arms_of_gate(self) -> tuple:
+        """The operator keys this run's gate weighs -- what a pool is conditioned on."""
+        return gate_operators(self.gate)
+
     def p_values(self) -> Optional[np.ndarray]:
         """The one grid this run sweeps. None for a screening-only run."""
         if not self.runs_sweep:

@@ -375,10 +375,27 @@ already swept there would have been recomputed and the cache fragmented by how m
 a run happened to ask for. The fingerprint is per cell now, which is what it always meant:
 the cell's own model and size are already in the readable part of the name.
 
+**What a pool was CONDITIONED on is part of the dataset name** (`SailfishSpec.bucket_arm`,
+2026-12-06). Trees accepted on L(S)'s η and trees accepted on L_sym's η are two different
+populations, and refilling one dataset under the other gate mixes them with nothing in the
+name to say so — measured: an m=80 set filled under `valid_L` and re-run under
+`valid_Lsym` reported its buckets full and then selected none of them. A pool gated on
+L_sym is `..._bucketsLsym`; `None`/`"S"` keeps the plain `_buckets` every dataset on disk
+carries.
+
+**η from L_sym is small, and that is why the set gates on it.** Measured over 268
+valid-L_sym trees (8 sizes): deciles 1.11 / 1.25 / **1.53** / 2.01 / 2.89, p99 4.39, max
+6.94 — against 20–50 for η from L(S). At targets {1,3,5,7,10} ±1 that is 199 / 63 / 5 / 1
+/ **0** trees, so η1 and η3 fill, η5 is rare and η7/η10 exhaust `max_attempts`; the
+targets are kept anyway (author's call) and the empty buckets are dropped from the figure
+rather than padded. The only five-target set where every bucket can hold 10 is
+{1, 1.5, 2, 2.5, 3.5} at tol 0.25 (67 / 106 / 46 / 15 / 10), which is what fractional
+targets exist for.
+
 **The cluster set is one config per tree model** (2026-12-06): `series_yule`,
 `series_bd` (both IQ-TREE + Sailfish), `series_kingman` and `series_bdgen` (both
 in-process) differ in the tree model and in nothing else — same p-grid, both Laplacian
-arms, `valid_L`, and **η ∈ {1, 3, 5, 7, 10} at 10 trees each**, which is NOT the code's
+arms, `valid_Lsym`, and **η ∈ {1, 3, 5, 7, 10} at 10 trees each**, which is NOT the code's
 default {1, 5, 10, 15} / 10,10,3,3: the targets live in the config, so the defaults are
 left as the paper's. η3 and η7 are new cells everywhere and the η_S mass sits well above
 them, so the fill is the front-loaded cost — `--calibrate` one size first.
