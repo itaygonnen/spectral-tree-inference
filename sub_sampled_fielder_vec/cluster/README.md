@@ -80,53 +80,46 @@ per_tree.csv, eta_buckets.png) with resumable state in `results/real_data/_cache
 
 ## One config per tree model
 
-Four configs, differing ONLY in the tree model. All four sweep both Laplacian arms
-(`L(S)` and `L_sym`), gate on `valid_L` so the buckets keep meaning eta_S, and are
-bucketed to **eta 1, 3, 5, 7, 10 at 10 trees each** -- 50 trees per size, 250 per model.
+Three configs, differing ONLY in the tree model. All three get the same msasim JC+Gamma(4)
+alignments, sweep both Laplacian arms, and bucket on **L_sym's** eta at 1, 3, 5, 7, 10 with
+10 trees each.
 
 | config | trees | needs |
 |---|---|---|
 | `series_yule.json`    | IQ-TREE Yule-Harding (`-r`)              | IQ-TREE + msasim |
 | `series_bd.json`      | IQ-TREE birth-death (AliSim), 0.1 / 0.05 | IQ-TREE + msasim |
-| `series_kingman.json` | in-process Kingman coalescent            | nothing external |
-| `series_bdgen.json`   | in-process birth-death                   | nothing external |
-
-One job script takes any of them:
+| `series_kingman.json` | Kingman coalescent, our own builder      | msasim only |
 
 ```bash
 sbatch cluster/series.sbatch cluster/series_yule.json
 sbatch cluster/series.sbatch cluster/series_bd.json
 sbatch cluster/series.sbatch cluster/series_kingman.json
-sbatch cluster/series.sbatch cluster/series_bdgen.json
 ```
 
 Each writes ONE run directory with all five sizes in it, and resubmitting the identical
-line resumes from the cache.
+line resumes from the cache. Nothing reads the old eta pool any more: every config draws a
+tree, screens it on every requested operator, and keeps it only if L_sym's eta lands in a
+bucket -- one loop, so all three condition identically.
 
-The buckets weigh **L_sym's** eta (`gate: valid_Lsym`), which is the point: measured over
-268 valid-L_sym trees, eta from L_sym has median 1.53, p99 4.39 and max 6.94, while eta
-from L(S) sits at 20-50. The pool is conditioned on that eta, and the dataset name says
-so -- `..._bucketsLsym`, never mixed with the `_buckets` sets already on disk, which were
-accepted on L(S)'s eta.
+There is no in-process birth-death config. `spectraltree.unrooted_birth_death_tree` asks
+dendropy for `num_total_tips`, which counts the extinct lineages, so a death rate returns
+fewer live taxa than asked (measured 45, 63 and 72 of 120 at death 0.25). AliSim's
+birth-death gives an exact count with the rates honoured, so that is the one to use.
 
-At eta {1,3,5,7,10} that means eta1 and eta3 fill, eta5 is rare, and eta7 and eta10 will
-exhaust `max_attempts` (2000 per size). A bucket that cannot fill is reported short and
-left empty -- nothing is padded -- so the figure can simply drop it.
+The dataset name carries what the pool was conditioned on -- `..._bucketsLsym`, never
+mixed with the `_buckets` sets already on disk, which were accepted on L(S)'s eta.
+Measured over 268 valid-L_sym trees: median eta 1.53, p99 4.39, max 6.94. So eta1 and eta3
+fill, eta5 is rare, and eta7 and eta10 will exhaust `max_attempts` (2000 per size). A
+bucket that cannot fill is reported short and left empty -- nothing is padded, so the
+figure can drop it.
 
-Two more things to know before launching all four:
+Measure the acceptance rate at one size before committing a job to five:
 
-- **eta 3 and eta 7 are new cells everywhere.** Nothing is pooled at those targets, and
-  the eta_S mass sits well above them (median 20-50 on the simulated sets), so the
-  rejection sampling is the front-loaded cost. Measure one size first:
+```bash
+python scripts/generate_dataset.py --n-taxa 1000 --root-seq-size 10000 \
+    --tree-model bd --gate valid_Lsym --fill-buckets --calibrate 200 --workers 8
+```
 
-  ```bash
-  python scripts/generate_dataset.py --n-taxa 1000 --root-seq-size 10000 \
-      --tree-model bd --fill-buckets --calibrate 200 --workers 8
-  ```
-
-- **`series_bdgen.json`'s rates are fixed.** The eta pool's cache key has no slot for
-  birth and death rates, so two settings would share a cell. Rates that matter belong in
-  `series_bd.json`, where the dataset name carries them.
-
-`series.json` and `sailfish_sizes.sbatch` are the older Yule job at eta {1,5,10,15} as an
-array, one task per size. They still work; new runs go through the set above.
+`series.json` and `sailfish_sizes.sbatch` are the older Yule job at eta {1,5,10,15} on
+L(S)'s eta, as an array, one task per size. They still work; new runs go through the set
+above.

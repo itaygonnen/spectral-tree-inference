@@ -20,15 +20,23 @@ import os
 import shutil
 import subprocess
 import time
-from dataclasses import asdict, dataclass
+from dataclasses import asdict, dataclass, field
 from pathlib import Path
-from typing import Callable, List, Optional, Tuple
+
+import numpy as np
+from typing import Callable, Dict, List, Optional, Tuple
 
 # IQ-TREE 3 dropped ``-r`` from ``-h`` in favour of AliSim's ``-t RANDOM{model,n}``, but
 # the old flag still generates a Yule-Harding tree and still honours ``-rlen`` (verified on
 # 3.1.4). AliSim would insist on simulating an alignment too, which is msasim's job here.
 IQTREE_CANDIDATES = ("iqtree3", "iqtree2", "iqtree")
-TREE_MODELS = ("yh", "bd")
+# Trees IQ-TREE draws, and trees our own builders draw. Both routes get the SAME msasim
+# JC+Gamma alignment afterwards, so a set of configs over these models differs in the
+# topology and in nothing else.
+IQTREE_MODELS = ("yh", "bd")
+INSILICO_MODELS = ("kingman", "kingman_mean", "birth_death",
+                   "lopsided", "balanced_binary")
+TREE_MODELS = IQTREE_MODELS + INSILICO_MODELS
 
 STEM_FMT = "random_tree_{:04d}"
 
@@ -57,6 +65,13 @@ class SailfishSpec:
     # populations differ in topology model and in nothing else.
     tree_model: str = "yh"
     bd_rates: Tuple[float, float] = (0.1, 0.05)
+    # For the INSILICO_MODELS: the builder's own parameters (pop_size, birth_rate,
+    # death_rate, edge_length) and the factor their branch lengths are multiplied by
+    # before msasim reads them -- a coalescent tree's lengths are in coalescent units,
+    # msasim wants substitutions per site. ``rlen`` is IQ-TREE's knob and does not
+    # apply to these.
+    tree_params: Dict[str, float] = field(default_factory=dict)
+    mutation_rate: float = 0.1
     tree_seed_base: int = 1000
     msa_seed_base: int = 90000
     iqtree_bin: Optional[str] = None
@@ -105,10 +120,14 @@ class SailfishSpec:
         # the two cannot share a screen cache.
         if self.tree_model == "bd":
             birth, death = self.bd_rates
-            tag = f"sailfish_bd{birth:g}-{death:g}_n{self.n_taxa}"
+            model = f"bd{birth:g}-{death:g}"
+        elif self.tree_model in INSILICO_MODELS:
+            # the builder's parameters are part of the tree, so they are part of the name
+            args = "".join(f"{k[0]}{v:g}" for k, v in sorted(self.tree_params.items()))
+            model = f"{self.tree_model}{args}_mu{self.mutation_rate:g}"
         else:
-            tag = f"sailfish_yule_n{self.n_taxa}"
-        parts = [tag,
+            model = "yule"
+        parts = [f"sailfish_{model}_n{self.n_taxa}",
                  f"L{self.root_seq_size}",
                  f"g{self.gamma_alpha:g}x{self.gamma_categories}"]
         if self.has_indels:
@@ -167,6 +186,8 @@ def preflight(spec: Optional["SailfishSpec"] = None) -> List[str]:
     except ImportError:
         problems.append("msasim is not installed   ->  pip install msasim "
                         "(wheels exist for macOS arm64 and manylinux x86_64)")
+    if (spec or SailfishSpec(n_taxa=4)).tree_model in INSILICO_MODELS:
+        return problems          # our own builders draw the tree; nothing external
     try:
         find_iqtree(spec or SailfishSpec(n_taxa=4))
     except FileNotFoundError as exc:
@@ -199,6 +220,8 @@ def make_tree(spec: SailfishSpec, seed: int, stem: str, newick_dir: Path,
     lo, mean, hi = spec.rlen
     rlen = ["-rlen", f"{lo:g}", f"{mean:g}", f"{hi:g}"]
 
+    if spec.tree_model in INSILICO_MODELS:
+        return _make_insilico_tree(spec, seed, dest)
     if spec.tree_model == "bd":
         return _make_bd_tree(spec, seed, stem, dest, binary, rlen)
 
@@ -214,6 +237,51 @@ def make_tree(spec: SailfishSpec, seed: int, stem: str, newick_dir: Path,
         raise RuntimeError(
             f"iqtree failed for {stem} at seed {seed} (exit {proc.returncode}):\n"
             f"{(proc.stderr or proc.stdout)[-2000:]}")
+    return dest
+
+
+def _make_insilico_tree(spec: SailfishSpec, seed: int, dest: Path) -> Path:
+    """One tree from our own builders (``src/models/tree_models.py``), as a newick file.
+
+    The alignment is msasim's either way, so the only difference between this and the
+    IQ-TREE route is who draws the topology -- which is the whole point of running a set
+    of configs over tree models.
+
+    Branch lengths are multiplied by ``mutation_rate``: a coalescent tree's lengths are
+    in coalescent units and msasim reads substitutions per site. The old in-process
+    route applied the same factor inside its own sequence simulation.
+
+    dendropy's draws use their own global RNG, so the seed is set globally here and the
+    accepted tree is kept as a FILE -- which is what makes a rejection-sampled tree
+    reproducible at all.
+    """
+    import random
+
+    from .tree_models import get_tree_factory
+
+    random.seed(int(seed))
+    np.random.seed(int(seed) % (2 ** 32))
+    factory = get_tree_factory(spec.tree_model,
+                               dict(spec.tree_params, num_taxa=spec.n_taxa))
+    tree = factory()
+    for edge in tree.preorder_edge_iter():
+        if edge.length is not None:
+            edge.length = float(edge.length) * spec.mutation_rate
+    tree.write(path=str(dest), schema="newick", suppress_rooting=True,
+               unquoted_underscores=True)
+    got = _leaf_count(dest)
+    if got != spec.n_taxa:
+        extra = ""
+        if spec.tree_model == "birth_death" and got < spec.n_taxa:
+            # spectraltree asks dendropy for num_TOTAL_tips, which counts the extinct
+            # lineages too, so a non-zero death rate leaves fewer LIVE taxa than asked
+            # (measured 45, 63 and 72 of 120 at death 0.25). That is paper-backing code
+            # and not ours to change, and AliSim's birth-death gives an exact count with
+            # the rates honoured -- which is why no config uses this model.
+            extra = (" -- the builder counts extinct tips, so a death rate loses taxa; "
+                     "use tree_model='bd' (IQ-TREE) for birth-death")
+        raise RuntimeError(f"{spec.tree_model} produced {got} leaves, "
+                           f"wanted {spec.n_taxa}{extra}")
     return dest
 
 

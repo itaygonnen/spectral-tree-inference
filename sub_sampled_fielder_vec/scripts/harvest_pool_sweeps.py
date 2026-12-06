@@ -31,6 +31,13 @@ from src.utils.threshold_utils import find_discrete_threshold  # noqa: E402
 SWEEPS = ROOT / "cache" / "bootstrap_sweep"
 POOL = ROOT / "cache" / "pool_sample"
 OUT = ROOT / "analysis" / "notebooks_cache" / "r_grid" / "pool_nmi.csv"
+LSYM_OUT = ROOT / "analysis" / "notebooks_cache" / "r_grid" / "pool_lsym_nmi.csv"
+
+#: The cache holds the same trees swept three ways. Two are comparable to work
+#: elsewhere here, and they are a DIFFERENT measurement of one population --
+#: never pooled, each harvested to its own file.
+CONFIGS = {"sign": ("sign", None),               # unnormalized L, sign cut
+           "lsym": ("kmeans", "normalized")}     # L_sym, k-means cut
 
 #: The one configuration comparable to the CBM grid and the Sailfish
 #: sweeps: sign cut, unnormalized Laplacian.
@@ -56,8 +63,11 @@ def true_eta(param: str, bin_name: str, idx: str) -> float | None:
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--threshold", type=float, default=0.90)
+    ap.add_argument("--config", default="sign", choices=sorted(CONFIGS),
+                    help="which of the three cached measurements to read")
     args = ap.parse_args()
 
+    want = CONFIGS[args.config]
     rows, skipped = [], 0
     for d in sorted(SWEEPS.iterdir()):
         m = NAME.match(d.name)
@@ -77,7 +87,7 @@ def main() -> int:
         # normalized Laplacian, the sign rule, and a sigma2 criterion. They are not
         # the same quantity, and the other two populations here are scored by the
         # sign rule on the unnormalized L = D - S, so only that subset is comparable.
-        if (cfg.get("partition_method"), cfg.get("laplacian")) != WANT:
+        if (cfg.get("partition_method"), cfg.get("laplacian")) != want:
             skipped += 1
             continue
         j = blob["result"]
@@ -88,7 +98,7 @@ def main() -> int:
         if ps is None:
             continue
         rows.append({
-            "source": "kingman_pool", "eta": eta, "m": n,
+            "source": "kingman_pool" if args.config == "sign" else "kingman_lsym", "eta": eta, "m": n,
             "eta_bin": m["bin"], "sample": int(m["idx"]),
             "p_star": float(ps),
             # Pinned at an end of the grid is a bound, not a threshold.
@@ -100,8 +110,9 @@ def main() -> int:
     # (different p grids or stop settings), so keep the one that measured most.
     df = (df.sort_values("censored")
             .drop_duplicates(subset=["m", "eta_bin", "sample"], keep="first"))
-    OUT.parent.mkdir(parents=True, exist_ok=True)
-    df.to_csv(OUT, index=False)
+    out = OUT if args.config == "sign" else LSYM_OUT
+    out.parent.mkdir(parents=True, exist_ok=True)
+    df.to_csv(out, index=False)
 
     r = ((1.0 + df.eta) ** 3) * np.log(df.m) / df.m
     print(f"{len(df)} trees from {len(rows)} sweeps ({skipped} dirs skipped)")
@@ -110,7 +121,7 @@ def main() -> int:
     print(f"  r        : {r.min():.4f} .. {r.max():.1f}  ({np.log10(r.max()/r.min()):.1f} decades)")
     print(f"  p*       : {df.p_star.min():.5f} .. {df.p_star.max():.4f}")
     print(f"  censored : {int(df.censored.sum())}")
-    print(f"\nwrote {OUT}")
+    print(f"\nwrote {out}")
     return 0
 
 

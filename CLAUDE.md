@@ -393,17 +393,31 @@ rather than padded. The only five-target set where every bucket can hold 10 is
 targets exist for.
 
 **The cluster set is one config per tree model** (2026-12-06): `series_yule`,
-`series_bd` (both IQ-TREE + Sailfish), `series_kingman` and `series_bdgen` (both
-in-process) differ in the tree model and in nothing else — same p-grid, both Laplacian
+`series_bd` (IQ-TREE draws the tree) and `series_kingman` (we draw it) differ in the tree
+model and in nothing else — same p-grid, both Laplacian
 arms, `valid_Lsym`, and **η ∈ {1, 3, 5, 7, 10} at 10 trees each**, which is NOT the code's
 default {1, 5, 10, 15} / 10,10,3,3: the targets live in the config, so the defaults are
 left as the paper's. η3 and η7 are new cells everywhere and the η_S mass sits well above
 them, so the fill is the front-loaded cost — `--calibrate` one size first.
 `cluster/series.sbatch <config>` runs any of them as one job, one run directory.
 
-`series_bdgen`'s birth and death rates are the builder's own and must not be varied: the
-η pool's cache key has no slot for them, so two settings would share a cell. Rates that
-matter go through `series_bd`, where the dataset name carries them.
+**One loop draws every tree now** (`sailfish_sim.INSILICO_MODELS`, 2026-12-06). The
+generated route used to read the η pool, whose sampler accepts on the L(S) sign rule — so
+a run gated on L_sym drew trees by one η and selected them by another, and its high
+buckets could never fill however long it ran. The pool is out of the path: `tree_model` may
+now name one of our own builders (`kingman`, …), `make_tree` draws it, the SAME msasim
+JC+Γ(4) alignment follows, and `sailfish_pool`'s loop screens every requested operator and
+keeps the tree only if the GATE's arm puts it in a bucket. Branch lengths are multiplied by
+`mutation_rate` on the way out, because a coalescent tree's lengths are in coalescent units
+and msasim reads substitutions per site (mean 0.0067 at mu=0.1, against 0.1 for `-rlen`).
+Accepted trees are kept as files, which is what makes a rejection-sampled tree reproducible
+at all — dendropy's draws use their own global RNG.
+
+**There is no in-process birth-death config**, and the guard says why:
+`spectraltree.unrooted_birth_death_tree` asks dendropy for `num_total_tips`, which counts
+the EXTINCT lineages, so a death rate returns fewer live taxa than asked (measured 45, 63
+and 72 of 120 at death 0.25). That is paper-backing code; AliSim's birth-death gives an
+exact count with the rates honoured, so `tree_model="bd"` is the birth-death route.
 
 **A run is replayable from its own `config.json`** (2026-10-29). Every run already
 wrote that file before starting, so `--config` reads back what it wrote rather than

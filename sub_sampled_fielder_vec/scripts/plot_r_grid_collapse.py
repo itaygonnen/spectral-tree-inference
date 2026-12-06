@@ -33,11 +33,13 @@ ETA_COLORS = ["#4b5563", "#1d4ed8", "#ea580c", "#b91c1c", "#065f46",
 
 
 POOL = IN.parent / "pool_nmi.csv"
+POOL_LSYM = IN.parent / "pool_lsym_nmi.csv"
 SAILFISH = IN.parent / "sailfish_nmi.csv"
 LSYM = IN.parent / "lsym_nmi.csv"
 
 
-def load_trees(path: Path, source: str, min_n: int, L: int | None = None):
+def load_trees(path: Path, source: str, min_n: int, L: int | None = None,
+               by_r: bool = False):
     """Per-cell medians of one tree population's p_hat_star.
 
     One tree is not comparable to one synthetic cell: the synthetic cell is a
@@ -54,15 +56,26 @@ def load_trees(path: Path, source: str, min_n: int, L: int | None = None):
     d = d[~d.censored]
     if L is not None and "L" in d:
         d = d[d.L == L]
+    if by_r:
+        # An i.i.d. tree carries no bucket, so its cell is cut here from the eta
+        # that was measured -- which is the whole design: select after the fact,
+        # and no cell can come out empty because it was aimed at and missed.
+        from analysis.utils.r_grid import bin_by_r
+        d = d.assign(eta_bin=bin_by_r(d.eta.to_numpy(float), d.m.to_numpy(float)))
+        d = d[d.eta_bin.notna()]
     g = (d.groupby(["m", "eta_bin"])
            .agg(eta=("eta", "median"), p_star=("p_star", "median"),
                 lo=("p_star", "min"), hi=("p_star", "max"), n=("p_star", "size"))
            .reset_index())
     g = g[g.n >= min_n]
     g["source"] = source
+    # Exactly the trees behind the cells that survived: a point with no median
+    # under it is not evidence for the median, and it made the legend's count
+    # disagree with the number of cells.
+    kept = d.merge(g[["m", "eta_bin"]], on=["m", "eta_bin"])
     # The trees behind each cell. Held beside the table rather than on it:
     # DataFrame.attrs does not survive the concat that assembles the populations.
-    TREES[source] = d[["m", "eta_bin", "eta", "p_star"]].copy()
+    TREES[source] = kept[["m", "eta_bin", "eta", "p_star"]].copy()
     g["reached"] = True
     g["censored"] = False
     g["r_target"] = np.nan
@@ -97,7 +110,7 @@ def load_table(threshold: float = THRESHOLD, sailfish_L: int = 1000):
              load_trees(SAILFISH, "sailfish", min_n=2, L=sailfish_L),
              # The same Sailfish trees read through L_sym, which cuts them far
              # more evenly -- a different operator, so a separate population.
-             load_trees(LSYM, "lsym", min_n=2, L=sailfish_L)]
+             load_trees(LSYM, "lsym", min_n=3, L=sailfish_L, by_r=True)]
     tab = pd.concat([tab, *[t for t in trees if len(t)]], ignore_index=True)
     return tab, a_fit, spread, n
 
@@ -129,6 +142,10 @@ ETA_TICKS = (1, 2, 3, 5, 8, 12, 16)
 #: cells is a closed-form matrix, not a sample.
 TREES: dict = {}
 
+#: "kingman_lsym" is deliberately absent: the pool stores a single eta,
+#: measured by the sign rule on M (the L arm), and the cached L_sym sweeps
+#: carry none of their own -- so that row would plot p*(L_sym) against
+#: eta(L). Re-screening those trees with Lsym is what would restore it.
 ROWS = ("synthetic", "kingman_pool", "lsym")
 SOURCE_LABEL = {"synthetic": "synthetic flat CBM",
                 "kingman_pool": "Kingman pool (cell median)",
@@ -136,7 +153,10 @@ SOURCE_LABEL = {"synthetic": "synthetic flat CBM",
                 # The same Sailfish trees read through the symmetric Laplacian,
                 # which cuts them far more evenly: a different operator, so a
                 # separate population rather than a variant of the row above.
-                "lsym": r"Yule via $L_{sym}$ (cell median)"}
+                "lsym": r"Yule via $L_{sym}$ (cell median)",
+                # The same Kingman trees as the row above, swept through the
+                # symmetric Laplacian instead: one population, two operators.
+                "kingman_lsym": r"Kingman via $L_{sym}$ (cell median)"}
 
 
 def source_fits(tab) -> dict:
@@ -159,6 +179,12 @@ def _group(sub):
 #: Size classes for the colour. m is discrete: the trees come at fixed sizes and
 #: each class holds exactly one of them, while a synthetic cell joins the class
 #: its m falls in. Edges sit between the tree sizes.
+#: Above this many distinct sizes a row shows a gradient instead of a
+#: legend: the synthetic grid picks a different m per cell, so listing
+#: them is a wall of numbers rather than a key.
+MAX_LEGEND_SIZES = 8
+EMPTY = __import__("pandas").DataFrame({"m": []})
+
 M_EDGES = (80, 300, 750, 1500, 2500, 3500, 5000, 7000, 13000)
 M_LABELS = ("<300", "300-750", "750-1.5k", "1.5k-2.5k", "2.5k-3.5k",
             "3.5k-5k", "5k-7k", ">7k")
@@ -183,21 +209,37 @@ def draw(tab, a_fit: float = None):
     is fitted from its own cells.
     """
     import matplotlib.pyplot as plt
-    from matplotlib.cm import ScalarMappable
-    from matplotlib.colors import BoundaryNorm, ListedColormap
+    from matplotlib.lines import Line2D
     from matplotlib.ticker import FixedLocator, FuncFormatter, LogLocator, NullLocator
 
     fits = source_fits(tab)
     allc = tab[tab.source.isin(list(fits))]
-    k = len(M_EDGES) - 1
-    cmap = ListedColormap(plt.get_cmap("viridis")(np.linspace(0, 0.95, k)))
-    norm = BoundaryNorm(M_EDGES, k)
+    base = plt.get_cmap("viridis")
+
+    def row_colours(src, sub):
+        """``(colour_of, legend_values)`` for one row.
+
+        A row whose ``m`` takes few values gets one colour each and a legend;
+        a row that sweeps ``m`` continuously keeps a logarithmic gradient and
+        returns no legend, because 30 entries is not a legend.
+        """
+        vals = sorted(set(sub.m.astype(int)) |
+                      {int(v) for v in TREES.get(src, EMPTY).m.unique()})
+        if len(vals) <= MAX_LEGEND_SIZES:
+            shades = base(np.linspace(0, 0.88, len(vals)))
+            lut = {m: shades[i] for i, m in enumerate(vals)}
+            return (lambda ser: np.array([lut[int(v)] for v in ser])), vals, lut
+        lo, hi = np.log(min(vals)), np.log(max(vals))
+        return (lambda ser: base(0.88 * (np.log(np.asarray(ser, float)) - lo)
+                                 / max(hi - lo, 1e-9))), [], None
 
     fig, axes = plt.subplots(len(fits), 1, figsize=(7.4, 4.4 * len(fits)),
                              squeeze=False, layout="constrained")
     for row, (src, (sub, a_src)) in zip(axes, fits.items()):
         axA = row[0]
-        eta, ps, col = sub.eta.to_numpy(float), sub.p_star.to_numpy(), cmap(norm(sub.m))
+        eta, ps = sub.eta.to_numpy(float), sub.p_star.to_numpy()
+        colour_of, legend_m, lut = row_colours(src, sub)
+        col = colour_of(sub.m)
         has_bar = "lo" in sub and sub.lo.notna().all()
 
         # ---- (a) size divided out: the slope is the exponent ----------------
@@ -212,9 +254,9 @@ def draw(tab, a_fit: float = None):
         if trees is not None and len(trees):
             tx = 1.0 + trees.eta.to_numpy(float)
             ty = trees.p_star.to_numpy() * (trees.m.to_numpy() / np.log(trees.m.to_numpy()))
-            axA.scatter(tx, ty, c=cmap(norm(trees.m)), s=14, alpha=0.30,
+            axA.scatter(tx, ty, c=colour_of(trees.m), s=14, alpha=0.30,
                         zorder=2, edgecolors="none",
-                        label=f"individual trees (n={len(trees)})")
+                        label=f"{len(trees)} trees in these {len(sub)} cells")
         axA.scatter(x, y, c=col, s=70, zorder=3, edgecolors="white", linewidths=0.8,
                     label="cell median" if trees is not None and len(trees)
                     else "cell (one matrix)")
@@ -226,34 +268,64 @@ def draw(tab, a_fit: float = None):
         axA.plot(xs, y0 * (xs / x0) ** EXPONENT, "--", color="#b91c1c", lw=2,
                  label=rf"theory: $(1+\eta)^{{{EXPONENT:g}}}$")
         axA.set_xscale("log"); axA.set_yscale("log")
+        # Count, not a list: the synthetic row holds a different m per cell, so
+        # naming them ran a line of text the width of the figure and pushed the
+        # axes out of the layout.
+        ms = sorted(set(sub.m.astype(int)))
         axA.set_ylabel(f"{SOURCE_LABEL[src]}\n" + r"$\hat p^\star \cdot m / \log m$",
                        fontsize=10.5)
-        axA.legend(loc="upper left", fontsize=9, framealpha=0.95)
+        # Inside the axes, not a right-aligned title: on the first row that
+        # collides with the figure's own title.
+        axA.text(0.985, 0.03, f"{len(ms)} sizes swept, {ms[0]:,}-{ms[-1]:,}",
+                 transform=axA.transAxes, ha="right", va="bottom",
+                 fontsize=8.5, color="#6b7280")
+        axA.add_artist(axA.legend(loc="upper left", fontsize=9, framealpha=0.95))
+        if legend_m:
+            axA.legend(handles=[Line2D([], [], ls="none", marker="o", ms=7,
+                                       color=lut[v], label=f"m={v:,}")
+                                for v in legend_m],
+                       loc="lower right", fontsize=8.5, framealpha=0.95,
+                       ncol=2 if len(legend_m) > 4 else 1)
 
 
     for ax in axes.ravel():
         ax.grid(True, which="both", alpha=0.3)
-    # (a) shares x as well as y, so the rows compare at a glance; the limits span
-    # every row, since the pool reaches eta~16, well past the synthetic grid.
-    x_all = 1.0 + allc.eta.to_numpy(float)
-    y_all = allc.p_star.to_numpy() * _scaled(allc)
-    for ax in axes[:, 0]:
-        ax.set_xlim(x_all.min() * 0.92, x_all.max() * 1.08)
-        ax.set_ylim(y_all.min() * 0.4, y_all.max() * 2.4)
+    # Each row is scaled to its own eta, not to the widest row: L_sym cuts every
+    # tree near eta=1.5 and never passes 3.3, so a shared axis reaching the pool's
+    # eta=16 squeezes that row into a corner and hides the spread being fitted.
+    # y stays shared, which is what keeps the rows comparable in p*.
+    # Nothing is shared between rows. A shared axis makes a row's own range
+    # invisible, and it is what hid the L_sym row in a corner of the pool's.
+    for ax, (src, (sub, _)) in zip(axes[:, 0], fits.items()):
+        xr = 1.0 + sub.eta.to_numpy(float)
+        yr = sub.p_star.to_numpy() * _scaled(sub)
+        trees = TREES.get(src)
+        if trees is not None and len(trees):
+            xr = np.concatenate([xr, 1.0 + trees.eta.to_numpy(float)])
+            yr = np.concatenate([yr, trees.p_star.to_numpy()
+                                 * (trees.m.to_numpy() / np.log(trees.m.to_numpy()))])
+        ax.set_xlim(xr.min() * 0.92, xr.max() * 1.10)
+        ax.set_ylim(yr.min() * 0.45, yr.max() * 2.2)
         # Ticked and labelled in eta, though the coordinate is 1+eta: the power
         # law needs the shift, but an axis reading "17" for a tree at eta=16 is
-        # a trap for whoever reads the figure.
-        ax.xaxis.set_major_locator(FixedLocator([1 + e for e in ETA_TICKS]))
+        # a trap for whoever reads the figure. Only the ticks this row's range
+        # actually contains, so a narrow row is not labelled for a wide one.
+        lo, hi = ax.get_xlim()
+        inside = [e for e in ETA_TICKS if lo <= 1 + e <= hi]
+        if len(inside) < 3:
+            inside = sorted({round(v - 1, 1)
+                             for v in np.geomspace(lo, hi, 4)})
+        ax.xaxis.set_major_locator(FixedLocator([1 + e for e in inside]))
         ax.xaxis.set_minor_locator(NullLocator())
         ax.xaxis.set_major_formatter(FuncFormatter(lambda v, _: f"{v - 1:g}"))
     axes[0, 0].set_title("(a)  size divided out: the slope is the exponent",
                          fontsize=10.5)
-    axes[-1, 0].set_xlabel(r"clan imbalance $\eta$", fontsize=10.5)
-    cb = fig.colorbar(ScalarMappable(norm, cmap), ax=axes, label="number of taxa $m$",
-                      shrink=0.6, spacing="uniform")
-    cb.set_ticks([(a * b) ** 0.5 for a, b in zip(M_EDGES, M_EDGES[1:])],
-                 labels=list(M_LABELS))
-    cb.ax.minorticks_off()
+    for ax in axes[:, 0]:
+        # Ticks read eta; the label names the coordinate they sit on, because the
+        # power law is in 1+eta and a reader fitting a slope by eye off the axis
+        # needs to know which of the two the spacing belongs to.
+        ax.set_xlabel(r"clan imbalance $\eta$   (axis is $1+\eta$)", fontsize=10.5)
+
     return fig
 
 

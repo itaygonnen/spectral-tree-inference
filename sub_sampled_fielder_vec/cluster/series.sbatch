@@ -4,15 +4,14 @@
 #   sbatch cluster/series.sbatch cluster/series_yule.json
 #   sbatch cluster/series.sbatch cluster/series_bd.json
 #   sbatch cluster/series.sbatch cluster/series_kingman.json
-#   sbatch cluster/series.sbatch cluster/series_bdgen.json
 #
 # One task, not an array: every size has to land in ONE run directory, and an array is
-# one process per size. The four configs differ only in the tree model -- same eta
-# buckets (1,3,5,7,10 at 10 trees each), same p-grid, both Laplacian arms.
+# one process per size. The configs differ only in the tree model -- same eta buckets
+# (1,3,5,7,10 at 10 trees each, on L_sym's eta), same p-grid, both Laplacian arms.
 #
-# series_yule and series_bd call IQ-TREE and msasim: `module load iqtree` (or a conda
-# env) and set iqtree_bin in the JSON. series_kingman and series_bdgen build their trees
-# in process and need nothing external.
+# series_yule and series_bd call IQ-TREE for the tree: `module load iqtree` (or a conda
+# env) and set iqtree_bin in the JSON. series_kingman draws its own and needs only
+# msasim, which pip installs.
 #
 # EVERY STAGE RESUMES. If this hits the time limit, submit the identical line again:
 # pooled samples, screen rows and swept trees all come back from the cache.

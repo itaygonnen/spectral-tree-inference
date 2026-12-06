@@ -81,7 +81,7 @@ def draw(sizes, targets=LSYM_TARGETS, tol: float = 0.18, seq_len: int = 1000):
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--sizes", type=int, nargs="+",
-                    default=[500, 1000, 2000, 3000, 4000, 5000, 8000])
+                    default=[500, 1000, 2000, 3000, 4000, 5000, 6000, 8000])
     ap.add_argument("--tol", type=float, default=0.18)
     args = ap.parse_args()
 

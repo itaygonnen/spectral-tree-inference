@@ -29,11 +29,27 @@ V11 = register.V11
 
 
 def read_decisions(path: Path) -> dict[str, dict]:
+    """Decisions come from the APP, and only from the app.
+
+    Every row the page writes carries the viewer's own id in `by` and the moment of the
+    click in `at`. A hand-written file has neither, so it is refused: approving in chat
+    is not a decision, and an edit to the manuscript must be traceable to a click.
+    """
     raw = json.loads(path.read_text(encoding="utf-8"))
     rows = raw.get("items", raw) if isinstance(raw, dict) else raw
-    out = {}
+    out, forged = {}, []
     for key, val in rows.items():
-        out[key.replace("-", "/", 1) if "/" not in key else key] = val
+        iid = key.replace("-", "/", 1) if "/" not in key else key
+        by, at = str(val.get("by", "")), str(val.get("at", ""))
+        if not by.startswith("u_") or not at:
+            forged.append(f"{iid} (by={by or 'missing'!r}, at={at or 'missing'!r})")
+        out[iid] = val
+    if forged:
+        raise ValueError(
+            "these decisions did not come from the app, so they cannot be applied:\n  "
+            + "\n  ".join(forged)
+            + "\n\nExport the real ones with the ArtifactData tool; a decision needs the "
+              "viewer id and timestamp the page records when the button is clicked.")
     return out
 
 
@@ -82,7 +98,11 @@ def apply_patch(item: dict, dry: bool) -> list[str]:
 
 
 def cmd_apply(args) -> int:
-    decisions = read_decisions(args.decisions)
+    try:
+        decisions = read_decisions(args.decisions)
+    except ValueError as exc:
+        print(exc, file=sys.stderr)
+        return 2
     items = {i["id"]: i for i in register.load_items()}
     approved = [items[i] for i, d in decisions.items()
                 if d.get("state") == "approved" and i in items

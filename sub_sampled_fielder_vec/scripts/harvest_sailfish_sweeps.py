@@ -29,8 +29,15 @@ CACHE = ROOT.parent / "results" / "real_data" / "_cache"
 OUT = ROOT / "analysis" / "notebooks_cache" / "r_grid" / "sailfish_nmi.csv"
 LSYM_OUT = ROOT / "analysis" / "notebooks_cache" / "r_grid" / "lsym_nmi.csv"
 
-SOURCE = re.compile(r"^sailfish_yule_n(?P<m>\d+)_l(?P<L>\d+)_g.+_buckets$")
-TREE = re.compile(r"^(?P<bin>eta[0-9p]+)_(?P<idx>\d+)$")
+SOURCE = re.compile(r"^sailfish_yule_n(?P<m>\d+)_l(?P<L>\d+)_g[^/]*$")
+#: A rejection-sampled set is conditioned on eta, so pooling it with the i.i.d.
+#: draws would mix a population with the targets it was built to.
+IID_ONLY = True
+#: Two naming schemes: a rejection-sampled tree carries the bucket it was
+#: accepted into ("eta05_003"), an i.i.d. draw carries only its seed
+#: ("random_tree_0005"). The latter has no bucket, which is the point --
+#: its cell is cut afterwards from the eta that was measured.
+TREE = re.compile(r"^(?:(?P<bin>eta[0-9p]+)|random_tree)_(?P<idx>\d+)$")
 
 
 def harvest_tree(path: Path, threshold: float, arm: str = "L") -> dict | None:
@@ -74,9 +81,9 @@ def main() -> int:
     args = ap.parse_args()
 
     rows, missed = [], 0
-    for src in sorted(CACHE.glob("sailfish_yule_*_buckets")):
+    for src in sorted(CACHE.glob("sailfish_yule_*")):
         s = SOURCE.match(src.name)
-        if not s:
+        if not s or (IID_ONLY and src.name.endswith("_buckets")):
             continue
         for f in sorted((src / "sweep").glob("*.npz")):
             t = TREE.match(f.stem)
@@ -86,7 +93,7 @@ def main() -> int:
                 continue
             rows.append({"source": "sailfish" if args.arm == "L" else "lsym",
                          "m": int(s["m"]), "L": int(s["L"]),
-                         "eta_bin": t["bin"], "sample": int(t["idx"]), **row})
+                         "eta_bin": t["bin"] or "iid", "sample": int(t["idx"]), **row})
 
     df = pd.DataFrame(rows)
     out = OUT if args.arm == "L" else LSYM_OUT

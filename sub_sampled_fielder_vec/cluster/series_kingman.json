@@ -1,13 +1,5 @@
 {
-  "_comment": "In-process KINGMAN coalescent trees -- no IQ-TREE, no FASTA. One tree model per config; this set differs ONLY in the tree model.",
-  "source": "generated",
-  "models": [
-    "kingman"
-  ],
-  "_params": "the pool on disk was built with pop_size 1.0, mu 0.1, L 10000; change one and it is a different pool",
-  "params": {
-    "pop_size": 1.0
-  },
+  "_comment": "kingman trees from our own builders + the same msasim JC+Gamma(4) alignment as the IQ-TREE configs. One tree model per config; this set differs ONLY in the tree model. No IQ-TREE needed.",
   "mutation_rate": 0.1,
   "max_attempts": 2000,
   "_buckets": "eta 1,3,5,7,10 at 10 trees each, weighed on L_SYM's partition (gate valid_Lsym). Measured over 268 valid-Lsym trees: median eta 1.53, p99 4.39, max 6.94 -- so eta1 and eta3 fill, eta5 is rare and eta7/eta10 will almost certainly exhaust max_attempts. A bucket that cannot fill is reported short, not silently padded",
@@ -46,5 +38,10 @@
     "Lsym"
   ],
   "gate": "valid_Lsym",
-  "_pool": "the in-process eta pool is rejection-sampled on the L(S) sign rule -- the builder has never heard of L_sym -- so with this gate the pool is drawn on one eta and selected on another: the low buckets fill and the high ones stay empty however many trees are sampled. Raising per_bucket cannot change that"
+  "tree_model": "kingman",
+  "_tree_params": "the builder's own parameters, and part of the dataset name because they are part of the tree",
+  "tree_params": {
+    "pop_size": 1.0
+  },
+  "_mutation_rate": "branch lengths are multiplied by this before msasim reads them: a coalescent tree's lengths are in coalescent units"
 }

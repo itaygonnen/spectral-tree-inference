@@ -60,7 +60,7 @@ SIM_KEYS = ("sizes", "seq_len", "eta_targets", "per_bucket", "eta_tol",
             # the generated (in-process) source's own keys
             "source", "models", "mutation_rate", "params",
             # the Sailfish simulator's topology model
-            "tree_model", "bd_rates")
+            "tree_model", "bd_rates", "tree_params")
 
 
 def load(path: Path) -> dict:
@@ -162,7 +162,8 @@ def main() -> int:
         print(f"series finished in {(time.time() - t0) / 3600:.2f} h", flush=True)
         return rc
 
-    missing = preflight(SailfishSpec(n_taxa=4, iqtree_bin=cfg.get("iqtree_bin")))
+    missing = preflight(SailfishSpec(n_taxa=4, iqtree_bin=cfg.get("iqtree_bin"),
+                                     tree_model=str(cfg.get("tree_model", "yh"))))
     if missing:
         print("\ncannot run -- missing dependencies:", file=sys.stderr)
         for line in missing:
@@ -180,6 +181,9 @@ def main() -> int:
                            pooled=True, iqtree_bin=cfg.get("iqtree_bin"),
                            tree_model=str(cfg.get("tree_model", "yh")),
                            bd_rates=tuple(cfg.get("bd_rates", (0.1, 0.05))),
+                           tree_params={k: float(v) for k, v
+                                        in dict(cfg.get("tree_params", {})).items()},
+                           mutation_rate=float(cfg.get("mutation_rate", 0.1)),
                            bucket_arm=spec.arms_of_gate[0])
         if args.gather:
             print("  --gather: reading what is cached, filling nothing", flush=True)
