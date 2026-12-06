@@ -413,11 +413,23 @@ and msasim reads substitutions per site (mean 0.0067 at mu=0.1, against 0.1 for 
 Accepted trees are kept as files, which is what makes a rejection-sampled tree reproducible
 at all — dendropy's draws use their own global RNG.
 
-**There is no in-process birth-death config**, and the guard says why:
-`spectraltree.unrooted_birth_death_tree` asks dendropy for `num_total_tips`, which counts
-the EXTINCT lineages, so a death rate returns fewer live taxa than asked (measured 45, 63
-and 72 of 120 at death 0.25). That is paper-backing code; AliSim's birth-death gives an
-exact count with the rates honoured, so `tree_model="bd"` is the birth-death route.
+**The birth-death config is ULTRAMETRIC, and that took a third implementation**
+(`tree_model="bd_ultra"`, 2026-12-06). dendropy's sampler asked for `num_extant_tips` with
+`is_retain_extinct_tips=False` gives exactly m LIVE taxa, all contemporaneous — measured
+root-to-leaf spread 3e-15 at every death rate — and takes `rng=`, so unlike the Kingman
+draw it does not ride the global RNG. The two routes it replaces are both still there and
+both wrong for this: `spectraltree.unrooted_birth_death_tree` asks for `num_total_tips`,
+which counts the EXTINCT lineages, so a death rate loses taxa (measured 45, 63 and 72 of
+120 at death 0.25 — caught by the leaf-count guard, which names the cause); IQ-TREE's
+AliSim birth-death (`tree_model="bd"`) has an exact count but takes its lengths from
+`-rlen`, so it is not ultrametric.
+
+`tree_height` pins root-to-tip divergence on an ultrametric tree and is refused on any
+other. It has to be pinned: a birth-death tree's height moves with the death rate (5.73 /
+6.62 / 10.53 at b=0.5 and d=0 / 0.25 / 0.4) and `× mutation_rate` alone lands at 1.81,
+past JC saturation. 0.2 is where the Kingman config sits (measured 0.12–0.21), so the two
+are comparable in divergence. The scale is in the dataset name either way — `_h0.2` or
+`_mu0.1`.
 
 **A run is replayable from its own `config.json`** (2026-10-29). Every run already
 wrote that file before starting, so `--config` reads back what it wrote rather than

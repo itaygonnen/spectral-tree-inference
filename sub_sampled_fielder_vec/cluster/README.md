@@ -87,8 +87,8 @@ alignments, sweep both Laplacian arms, and bucket on **L_sym's** eta at 1, 3, 5,
 | config | trees | needs |
 |---|---|---|
 | `series_yule.json`    | IQ-TREE Yule-Harding (`-r`)              | IQ-TREE + msasim |
-| `series_bd.json`      | IQ-TREE birth-death (AliSim), 0.1 / 0.05 | IQ-TREE + msasim |
-| `series_kingman.json` | Kingman coalescent, our own builder      | msasim only |
+| `series_bd.json`      | ULTRAMETRIC birth-death, 0.5 / 0.25      | msasim only |
+| `series_kingman.json` | Kingman coalescent                       | msasim only |
 
 ```bash
 sbatch cluster/series.sbatch cluster/series_yule.json
@@ -101,10 +101,19 @@ line resumes from the cache. Nothing reads the old eta pool any more: every conf
 tree, screens it on every requested operator, and keeps it only if L_sym's eta lands in a
 bucket -- one loop, so all three condition identically.
 
-There is no in-process birth-death config. `spectraltree.unrooted_birth_death_tree` asks
-dendropy for `num_total_tips`, which counts the extinct lineages, so a death rate returns
-fewer live taxa than asked (measured 45, 63 and 72 of 120 at death 0.25). AliSim's
-birth-death gives an exact count with the rates honoured, so that is the one to use.
+The birth-death trees are **ultrametric**: dendropy's sampler, asked for an exact count
+of LIVE taxa with the extinct lineages dropped, so the survivors are contemporaneous and
+every leaf sits the same distance from the root (measured spread 3e-15, count exact).
+`tree_height` pins that distance at 0.2, which is where the Kingman config sits (measured
+0.12-0.21) -- without it a birth-death tree's height moves with the death rate (5.73 /
+6.62 / 10.53 at b=0.5, d=0 / 0.25 / 0.4) and x mutation_rate alone lands at 1.81, past JC
+saturation.
+
+Two routes are NOT used and are worth knowing about:
+`spectraltree.unrooted_birth_death_tree` asks dendropy for `num_total_tips`, which counts
+the extinct lineages, so a death rate returns fewer live taxa than asked (measured 45, 63
+and 72 of 120 at death 0.25). IQ-TREE's AliSim birth-death (`tree_model: bd`) gives an
+exact count but its lengths come from `-rlen`, so it is not ultrametric.
 
 The dataset name carries what the pool was conditioned on -- `..._bucketsLsym`, never
 mixed with the `_buckets` sets already on disk, which were accepted on L(S)'s eta.

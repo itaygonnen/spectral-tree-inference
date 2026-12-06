@@ -60,7 +60,7 @@ SIM_KEYS = ("sizes", "seq_len", "eta_targets", "per_bucket", "eta_tol",
             # the generated (in-process) source's own keys
             "source", "models", "mutation_rate", "params",
             # the Sailfish simulator's topology model
-            "tree_model", "bd_rates", "tree_params")
+            "tree_model", "bd_rates", "tree_params", "tree_height")
 
 
 def load(path: Path) -> dict:
@@ -184,6 +184,7 @@ def main() -> int:
                            tree_params={k: float(v) for k, v
                                         in dict(cfg.get("tree_params", {})).items()},
                            mutation_rate=float(cfg.get("mutation_rate", 0.1)),
+                           tree_height=float(cfg.get("tree_height", 0.0)),
                            bucket_arm=spec.arms_of_gate[0])
         if args.gather:
             print("  --gather: reading what is cached, filling nothing", flush=True)

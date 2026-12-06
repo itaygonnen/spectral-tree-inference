@@ -34,8 +34,12 @@ IQTREE_CANDIDATES = ("iqtree3", "iqtree2", "iqtree")
 # JC+Gamma alignment afterwards, so a set of configs over these models differs in the
 # topology and in nothing else.
 IQTREE_MODELS = ("yh", "bd")
-INSILICO_MODELS = ("kingman", "kingman_mean", "birth_death",
+# "bd_ultra" is ours, straight from dendropy: ULTRAMETRIC, an exact taxon count, and
+# seeded locally. "birth_death" is spectraltree's wrapper and is neither of the first two
+# (see the guard in _make_insilico_tree) -- it stays only because older runs name it.
+INSILICO_MODELS = ("kingman", "kingman_mean", "birth_death", "bd_ultra",
                    "lopsided", "balanced_binary")
+ULTRAMETRIC_MODELS = ("bd_ultra", "kingman", "kingman_mean")
 TREE_MODELS = IQTREE_MODELS + INSILICO_MODELS
 
 STEM_FMT = "random_tree_{:04d}"
@@ -72,6 +76,11 @@ class SailfishSpec:
     # apply to these.
     tree_params: Dict[str, float] = field(default_factory=dict)
     mutation_rate: float = 0.1
+    # Only for an ULTRAMETRIC model: rescale the tree so root-to-tip is exactly this,
+    # instead of multiplying by ``mutation_rate``. A birth-death tree's height grows with
+    # the death rate (measured 5.73 / 6.62 / 10.53 at b=0.5, d=0 / 0.25 / 0.4), so two
+    # rate settings are not comparable in divergence until one of them is pinned.
+    tree_height: float = 0.0
     tree_seed_base: int = 1000
     msa_seed_base: int = 90000
     iqtree_bin: Optional[str] = None
@@ -124,7 +133,11 @@ class SailfishSpec:
         elif self.tree_model in INSILICO_MODELS:
             # the builder's parameters are part of the tree, so they are part of the name
             args = "".join(f"{k[0]}{v:g}" for k, v in sorted(self.tree_params.items()))
-            model = f"{self.tree_model}{args}_mu{self.mutation_rate:g}"
+            # the branch-length scale is part of the tree: either the mutation rate the
+            # lengths were multiplied by, or the root-to-tip height they were pinned to
+            scale = (f"h{self.tree_height:g}" if self.tree_height > 0
+                     else f"mu{self.mutation_rate:g}")
+            model = f"{self.tree_model}{args}_{scale}"
         else:
             model = "yule"
         parts = [f"sailfish_{model}_n{self.n_taxa}",
@@ -257,16 +270,28 @@ def _make_insilico_tree(spec: SailfishSpec, seed: int, dest: Path) -> Path:
     """
     import random
 
-    from .tree_models import get_tree_factory
-
     random.seed(int(seed))
     np.random.seed(int(seed) % (2 ** 32))
-    factory = get_tree_factory(spec.tree_model,
-                               dict(spec.tree_params, num_taxa=spec.n_taxa))
-    tree = factory()
+    if spec.tree_model == "bd_ultra":
+        tree = _dendropy_bd_ultrametric(spec, seed)
+    else:
+        from .tree_models import get_tree_factory
+        factory = get_tree_factory(spec.tree_model,
+                                   dict(spec.tree_params, num_taxa=spec.n_taxa))
+        tree = factory()
+
+    scale = spec.mutation_rate
+    if spec.tree_height > 0:
+        if spec.tree_model not in ULTRAMETRIC_MODELS:
+            raise ValueError(f"tree_height only means something on an ultrametric tree; "
+                             f"{spec.tree_model!r} is not one of {ULTRAMETRIC_MODELS}")
+        depth = max(leaf.distance_from_root() for leaf in tree.leaf_node_iter())
+        if depth <= 0:
+            raise RuntimeError(f"{spec.tree_model} produced a zero-height tree")
+        scale = spec.tree_height / depth
     for edge in tree.preorder_edge_iter():
         if edge.length is not None:
-            edge.length = float(edge.length) * spec.mutation_rate
+            edge.length = float(edge.length) * scale
     tree.write(path=str(dest), schema="newick", suppress_rooting=True,
                unquoted_underscores=True)
     got = _leaf_count(dest)
@@ -283,6 +308,36 @@ def _make_insilico_tree(spec: SailfishSpec, seed: int, dest: Path) -> Path:
         raise RuntimeError(f"{spec.tree_model} produced {got} leaves, "
                            f"wanted {spec.n_taxa}{extra}")
     return dest
+
+
+def _dendropy_bd_ultrametric(spec: SailfishSpec, seed: int):
+    """An ULTRAMETRIC birth-death tree with exactly ``n_taxa`` live taxa.
+
+    dendropy's own sampler, asked for ``num_extant_tips`` and told to drop the extinct
+    lineages: the survivors are then all contemporaneous, so every leaf sits the same
+    distance from the root (measured spread 3e-15 at m=40 for death rates 0, 0.25 and
+    0.4, with the count exact at every one).
+
+    ``spectraltree.unrooted_birth_death_tree`` can do neither: it asks for
+    ``num_total_tips``, which counts the extinct lineages, so a death rate loses taxa.
+    Seeded locally through ``rng=`` as well, so this tree does not depend on the global
+    RNG the way dendropy's Kingman draw does.
+    """
+    import random as _random
+
+    import dendropy
+    from dendropy.model import birthdeath
+
+    params = spec.tree_params
+    birth = float(params.get("birth_rate", 0.5))
+    death = float(params.get("death_rate", 0.25))
+    if birth <= 0 or death < 0 or death >= birth:
+        raise ValueError(f"bd_ultra needs birth > death >= 0, got {birth} / {death}")
+    namespace = dendropy.TaxonNamespace([f"T{i}" for i in range(1, spec.n_taxa + 1)])
+    return birthdeath.birth_death_tree(
+        birth_rate=birth, death_rate=death, num_extant_tips=int(spec.n_taxa),
+        taxon_namespace=namespace, rng=_random.Random(int(seed)),
+        is_retain_extinct_tips=False)
 
 
 def _leaf_count(path: Path) -> int:
