@@ -58,7 +58,9 @@ from src.runners.sailfish_pool import fill_buckets                     # noqa: E
 SIM_KEYS = ("sizes", "seq_len", "eta_targets", "per_bucket", "eta_tol",
             "max_attempts", "iqtree_bin",
             # the generated (in-process) source's own keys
-            "source", "models", "mutation_rate", "params")
+            "source", "models", "mutation_rate", "params",
+            # the Sailfish simulator's topology model
+            "tree_model", "bd_rates")
 
 
 def load(path: Path) -> dict:
@@ -175,7 +177,9 @@ def main() -> int:
         t0 = time.time()
         print(f"\n{'=' * 60}\n{n} taxa\n{'=' * 60}", flush=True)
         sim = SailfishSpec(n_taxa=int(n), root_seq_size=int(cfg.get("seq_len", 1000)),
-                           pooled=True, iqtree_bin=cfg.get("iqtree_bin"))
+                           pooled=True, iqtree_bin=cfg.get("iqtree_bin"),
+                           tree_model=str(cfg.get("tree_model", "yh")),
+                           bd_rates=tuple(cfg.get("bd_rates", (0.1, 0.05))))
         if args.gather:
             print("  --gather: reading what is cached, filling nothing", flush=True)
         else:

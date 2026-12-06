@@ -78,6 +78,27 @@ shifts with m, and at m=1000 the measured median was 19.8, above every target.
 Results land in `results/real_data/runs/<timestamp>/` (curves.csv, recovery_curve.png,
 per_tree.csv, eta_buckets.png) with resumable state in `results/real_data/_cache/`.
 
+## Birth-death topologies, IQ-TREE trees
+
+`bd_series.json` is the Sailfish pipeline with the topology model swapped: AliSim's
+`RANDOM{bd{birth/death},n}` instead of `-r`'s Yule-Harding, same `rlen`, same msasim
+JC+Gamma(4) alignments, both Laplacian arms.
+
+```bash
+sbatch cluster/bd_sizes.sbatch
+```
+
+Needs IQ-TREE and msasim (set `iqtree_bin` in the JSON). Nothing is pooled under this
+name yet -- the dataset name carries the model, so a birth-death population cannot share
+a screen cache with a Yule one -- so every tree is drawn from scratch and the rejection
+sampling is the front-loaded cost. Measure the acceptance rate at one size before
+committing the job to five:
+
+```bash
+python scripts/generate_dataset.py --n-taxa 1000 --root-seq-size 10000 \
+    --tree-model bd --fill-buckets --calibrate 200 --workers 8
+```
+
 ## Kingman, without IQ-TREE
 
 `kingman_series.json` runs the in-process builders instead of the Sailfish simulator --

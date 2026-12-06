@@ -102,6 +102,14 @@ def parse_args(argv: Optional[List[str]] = None) -> argparse.Namespace:
     g.add_argument("--per-bucket", default=",".join(str(c) for c in PER_BUCKET),
                    metavar="A,B,...", help=f"one number per eta target, or a single number for all "
                         f"(default: {chr(44).join(map(str, PER_BUCKET))})")
+    g.add_argument("--tree-model", default="yh", choices=("yh", "bd"),
+                   help="topology model: yh = IQ-TREE's Yule-Harding random tree "
+                        "(the default, and what every dataset on disk is), bd = a "
+                        "birth-death tree through AliSim. Both honour --rlen, and the "
+                        "dataset name carries the model")
+    g.add_argument("--bd-rates", type=float, nargs=2, default=(0.1, 0.05),
+                   metavar=("BIRTH", "DEATH"),
+                   help="birth and death rates for --tree-model bd (default: 0.1 0.05)")
     g.add_argument("--gate", default="valid_L",
                    choices=("valid_L", "valid_Lsym", "valid_B", "both", "any"),
                    help="which operator's eta and validity the fill accepts on "
@@ -168,6 +176,7 @@ def spec_from(args: argparse.Namespace) -> SailfishSpec:
         zipf_alpha=args.zipf_alpha, zipf_maxlen=args.zipf_maxlen,
         tree_seed_base=args.tree_seed_base, msa_seed_base=args.msa_seed_base,
         iqtree_bin=args.iqtree_bin,
+        tree_model=args.tree_model, bd_rates=tuple(args.bd_rates),
     )
 
 

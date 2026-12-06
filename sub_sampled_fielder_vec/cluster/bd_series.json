@@ -1,0 +1,31 @@
+{
+  "_comment": "IQ-TREE trees under a BIRTH-DEATH topology model + Sailfish alignments, both Laplacian arms. One file describes the whole job; edit this, not the scripts.",
+
+  "_tree_model":    "yh = Yule-Harding (-r), which every dataset on disk already is; bd = birth-death through AliSim. Both honour the same rlen, so these trees differ from the Yule ones in topology model and in nothing else",
+  "tree_model":     "bd",
+  "bd_rates":       [0.1, 0.05],
+
+  "_fresh":         "nothing is pooled under this name yet -- the dataset name carries the model, so a bd population cannot share a screen cache with a Yule one. Every tree here is drawn from scratch, and the fill is the front-loaded cost",
+  "sizes":          [1000, 2000, 4000, 6000, 8000],
+  "seq_len":        10000,
+
+  "eta_targets":    [1, 5, 10, 15],
+  "per_bucket":     [10, 10, 10, 10],
+  "eta_tol":        1.0,
+  "max_attempts":   20000,
+
+  "workers":        50,
+  "stage":          "both",
+
+  "p_min":          0.0001,
+  "p_points":       20,
+  "reps":           10,
+  "early_stop":     2,
+
+  "_operators":     "both Laplacian arms; the gate still weighs eta_S, which is what the eta buckets mean",
+  "operators":      ["S", "Lsym"],
+  "gate":           "valid_L",
+
+  "_iqtree_bin":    "a name on PATH, or a full path; ~ and $HOME are expanded",
+  "iqtree_bin":     "~/iqtree-3.1.4-Linux-intel/bin/iqtree3"
+}

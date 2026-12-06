@@ -28,6 +28,7 @@ from typing import Callable, List, Optional, Tuple
 # the old flag still generates a Yule-Harding tree and still honours ``-rlen`` (verified on
 # 3.1.4). AliSim would insist on simulating an alignment too, which is msasim's job here.
 IQTREE_CANDIDATES = ("iqtree3", "iqtree2", "iqtree")
+TREE_MODELS = ("yh", "bd")
 
 STEM_FMT = "random_tree_{:04d}"
 
@@ -51,6 +52,11 @@ class SailfishSpec:
     deletion_rate: float = 0.0
     zipf_alpha: float = 1.7
     zipf_maxlen: int = 50
+    # "yh" = IQ-TREE's Yule-Harding random tree (``-r``), "bd" = a birth-death tree
+    # through AliSim's ``RANDOM{bd{birth/death},n}``. Both honour ``rlen``, so the two
+    # populations differ in topology model and in nothing else.
+    tree_model: str = "yh"
+    bd_rates: Tuple[float, float] = (0.1, 0.05)
     tree_seed_base: int = 1000
     msa_seed_base: int = 90000
     iqtree_bin: Optional[str] = None
@@ -73,6 +79,13 @@ class SailfishSpec:
             raise ValueError("indel rates must be non-negative")
         if self.gamma_categories < 1:
             raise ValueError("gamma_categories must be >= 1")
+        if self.tree_model not in TREE_MODELS:
+            raise ValueError(f"tree_model must be one of {TREE_MODELS}, "
+                             f"got {self.tree_model!r}")
+        birth, death = self.bd_rates
+        if birth <= 0 or death < 0 or death >= birth:
+            raise ValueError("bd_rates must be (birth > death >= 0), got "
+                             f"{self.bd_rates}")
 
     @property
     def has_indels(self) -> bool:
@@ -81,7 +94,15 @@ class SailfishSpec:
     @property
     def name(self) -> str:
         """Dataset directory name -- the parameters that make two runs incomparable."""
-        parts = [f"sailfish_yule_n{self.n_taxa}",
+        # "yule" is spelled out for the Yule-Harding default because every dataset on
+        # disk is named that way; a second model gets its own tag and its own rates, so
+        # the two cannot share a screen cache.
+        if self.tree_model == "bd":
+            birth, death = self.bd_rates
+            tag = f"sailfish_bd{birth:g}-{death:g}_n{self.n_taxa}"
+        else:
+            tag = f"sailfish_yule_n{self.n_taxa}"
+        parts = [tag,
                  f"L{self.root_seq_size}",
                  f"g{self.gamma_alpha:g}x{self.gamma_categories}"]
         if self.has_indels:
@@ -169,9 +190,13 @@ def make_tree(spec: SailfishSpec, seed: int, stem: str, newick_dir: Path,
     newick_dir.mkdir(parents=True, exist_ok=True)
     dest = newick_dir / f"{stem}.nwk"
     lo, mean, hi = spec.rlen
+    rlen = ["-rlen", f"{lo:g}", f"{mean:g}", f"{hi:g}"]
+
+    if spec.tree_model == "bd":
+        return _make_bd_tree(spec, seed, stem, dest, binary, rlen)
+
     proc = subprocess.run(
-        [binary, "-redo", "-r", str(spec.n_taxa),
-         "-rlen", f"{lo:g}", f"{mean:g}", f"{hi:g}",
+        [binary, "-redo", "-r", str(spec.n_taxa), *rlen,
          "-seed", str(int(seed)), str(dest)],
         capture_output=True, text=True)
     # iqtree leaves a sibling .log next to the tree; it is not a newick and nothing reads it
@@ -182,6 +207,61 @@ def make_tree(spec: SailfishSpec, seed: int, stem: str, newick_dir: Path,
         raise RuntimeError(
             f"iqtree failed for {stem} at seed {seed} (exit {proc.returncode}):\n"
             f"{(proc.stderr or proc.stdout)[-2000:]}")
+    return dest
+
+
+def _leaf_count(path: Path) -> int:
+    """Leaves in a one-line newick, or 0 if it is not one.
+
+    Enough to decide whether a tree file is complete, without importing dendropy into
+    the generator: ``make_tree`` runs once per rejection-sampling attempt.
+    """
+    try:
+        text = path.read_text().strip()
+    except OSError:
+        return 0
+    if not text.endswith(";") or "(" not in text:
+        return 0
+    return text.count(",") + 1
+
+
+def _make_bd_tree(spec: SailfishSpec, seed: int, stem: str, dest: Path,
+                  binary: str, rlen: List[str]) -> Path:
+    """A birth-death tree, through AliSim's ``RANDOM{bd{birth/death},n}``.
+
+    ``-r`` builds Yule-Harding trees and nothing else, so a birth-death topology has to
+    come from AliSim's tree generator -- which insists on simulating an alignment after
+    writing the tree, and on IQ-TREE 3.1.4 that stage SEGFAULTS (measured on macOS, for
+    ``bd`` and for ``yh`` alike, i.e. it is the alignment stage, not the model). The tree
+    is already written and complete when it happens -- 30-leaf trees parse, branch
+    lengths honour ``-rlen``, and the same seed gives the same tree -- so the exit code
+    cannot be the test here. The leaf count is: a short alignment is asked for to keep
+    that stage cheap, the tree is validated, and the alignment msasim will replace is
+    deleted. If the tree is NOT there or not complete, this raises with the output.
+    """
+    prefix = dest.with_suffix("")          # iqtree appends its own suffixes
+    birth, death = spec.bd_rates
+    proc = subprocess.run(
+        [binary, "-redo", "--alisim", str(prefix),
+         "-t", f"RANDOM{{bd{{{birth:g}/{death:g}}},{spec.n_taxa}}}",
+         *rlen, "-m", "JC", "--length", "1", "-seed", str(int(seed))],
+        capture_output=True, text=True)
+
+    produced = prefix.with_suffix(".treefile")
+    leaves = _leaf_count(produced)
+    for junk in (prefix.with_suffix(".phy"), prefix.with_suffix(".fa"),
+                 prefix.with_suffix(".treefile.log"), prefix.with_suffix(".log"),
+                 prefix.with_suffix(".ckp.gz")):
+        if junk.exists():
+            junk.unlink()
+    if leaves != spec.n_taxa:
+        if produced.exists():
+            produced.unlink()
+        raise RuntimeError(
+            f"iqtree produced no usable birth-death tree for {stem} at seed {seed} "
+            f"(exit {proc.returncode}, {leaves} leaves, wanted {spec.n_taxa}):\n"
+            f"{(proc.stderr or proc.stdout)[-2000:]}")
+    produced.replace(dest)
     return dest
 
 

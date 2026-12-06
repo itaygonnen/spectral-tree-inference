@@ -345,6 +345,21 @@ finishes in minutes. The fill parallelises across cores; the sweep does not, so 
 do not shorten it. Every stage resumes, so a killed task is fixed by resubmitting the
 identical command. `cluster/README.md` carries the per-size table and the install.
 
+**Birth-death topologies come from AliSim, and the call SEGFAULTS by design**
+(`sailfish_sim._make_bd_tree`, `cluster/bd_series.json`, 2026-12-06). `-r` builds
+Yule-Harding trees and nothing else, so `tree_model="bd"` goes through
+`--alisim -t "RANDOM{bd{birth/death},n}"`, which insists on simulating an alignment after
+writing the tree — and on IQ-TREE 3.1.4 that stage segfaults (measured on macOS for `bd`
+and for `yh` alike, so it is the alignment stage, not the model). The tree is already
+complete when it happens: 30-leaf trees parse, `-rlen` is honoured (min 0.0016, mean 0.105,
+max 0.4993 at `-rlen 0.001 0.1 0.5`) and the same seed gives the same tree. So the exit
+code cannot be the test — `_leaf_count` is, and the alignment msasim will replace is
+deleted. The default path (`-r`) is untouched.
+
+The dataset name carries the model (`sailfish_bd0.1-0.05_n1000_L10000_g1x4_buckets`), so a
+birth-death population never shares a screen cache with a Yule one — and nothing is pooled
+under that name yet, so every tree is drawn from scratch. `--calibrate` before the job.
+
 **Kingman without IQ-TREE is the same series, another source**
 (`cluster/kingman_series.json`, 2026-11-26). `"source": "generated"` builds the trees in
 process from `src/models/tree_models.py` instead of calling IQ-TREE and msasim: the η pool
