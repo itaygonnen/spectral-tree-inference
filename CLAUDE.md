@@ -346,7 +346,7 @@ do not shorten it. Every stage resumes, so a killed task is fixed by resubmittin
 identical command. `cluster/README.md` carries the per-size table and the install.
 
 **Birth-death topologies come from AliSim, and the call SEGFAULTS by design**
-(`sailfish_sim._make_bd_tree`, `cluster/bd_series.json`, 2026-12-06). `-r` builds
+(`sailfish_sim._make_bd_tree`, `cluster/series_bd.json`, 2026-12-06). `-r` builds
 Yule-Harding trees and nothing else, so `tree_model="bd"` goes through
 `--alisim -t "RANDOM{bd{birth/death},n}"`, which insists on simulating an alignment after
 writing the tree — and on IQ-TREE 3.1.4 that stage segfaults (measured on macOS for `bd`
@@ -361,7 +361,7 @@ birth-death population never shares a screen cache with a Yule one — and nothi
 under that name yet, so every tree is drawn from scratch. `--calibrate` before the job.
 
 **Kingman without IQ-TREE is the same series, another source**
-(`cluster/kingman_series.json`, 2026-11-26). `"source": "generated"` builds the trees in
+(`cluster/series_kingman.json`, 2026-11-26). `"source": "generated"` builds the trees in
 process from `src/models/tree_models.py` instead of calling IQ-TREE and msasim: the η pool
 supplies them, `resolve_pool_ids` reuses every sample on disk and builds only the short
 cells, and everything after that — screen, gate, buckets, sweep, export — is the same code
@@ -374,6 +374,19 @@ got a DIFFERENT slug (`#ed25d7`) from a run of m=1000 alone (`#c987ce`) — the 
 already swept there would have been recomputed and the cache fragmented by how many sizes
 a run happened to ask for. The fingerprint is per cell now, which is what it always meant:
 the cell's own model and size are already in the readable part of the name.
+
+**The cluster set is one config per tree model** (2026-12-06): `series_yule`,
+`series_bd` (both IQ-TREE + Sailfish), `series_kingman` and `series_bdgen` (both
+in-process) differ in the tree model and in nothing else — same p-grid, both Laplacian
+arms, `valid_L`, and **η ∈ {1, 3, 5, 7, 10} at 10 trees each**, which is NOT the code's
+default {1, 5, 10, 15} / 10,10,3,3: the targets live in the config, so the defaults are
+left as the paper's. η3 and η7 are new cells everywhere and the η_S mass sits well above
+them, so the fill is the front-loaded cost — `--calibrate` one size first.
+`cluster/series.sbatch <config>` runs any of them as one job, one run directory.
+
+`series_bdgen`'s birth and death rates are the builder's own and must not be varied: the
+η pool's cache key has no slot for them, so two settings would share a cell. Rates that
+matter go through `series_bd`, where the dataset name carries them.
 
 **A run is replayable from its own `config.json`** (2026-10-29). Every run already
 wrote that file before starting, so `--config` reads back what it wrote rather than

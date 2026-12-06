@@ -78,58 +78,45 @@ shifts with m, and at m=1000 the measured median was 19.8, above every target.
 Results land in `results/real_data/runs/<timestamp>/` (curves.csv, recovery_curve.png,
 per_tree.csv, eta_buckets.png) with resumable state in `results/real_data/_cache/`.
 
-## Birth-death topologies, IQ-TREE trees
+## One config per tree model
 
-`bd_series.json` is the Sailfish pipeline with the topology model swapped: AliSim's
-`RANDOM{bd{birth/death},n}` instead of `-r`'s Yule-Harding, same `rlen`, same msasim
-JC+Gamma(4) alignments, both Laplacian arms.
+Four configs, differing ONLY in the tree model. All four sweep both Laplacian arms
+(`L(S)` and `L_sym`), gate on `valid_L` so the buckets keep meaning eta_S, and are
+bucketed to **eta 1, 3, 5, 7, 10 at 10 trees each** -- 50 trees per size, 250 per model.
 
-```bash
-sbatch cluster/bd_sizes.sbatch
-```
+| config | trees | needs |
+|---|---|---|
+| `series_yule.json`    | IQ-TREE Yule-Harding (`-r`)              | IQ-TREE + msasim |
+| `series_bd.json`      | IQ-TREE birth-death (AliSim), 0.1 / 0.05 | IQ-TREE + msasim |
+| `series_kingman.json` | in-process Kingman coalescent            | nothing external |
+| `series_bdgen.json`   | in-process birth-death                   | nothing external |
 
-Needs IQ-TREE and msasim (set `iqtree_bin` in the JSON). Nothing is pooled under this
-name yet -- the dataset name carries the model, so a birth-death population cannot share
-a screen cache with a Yule one -- so every tree is drawn from scratch and the rejection
-sampling is the front-loaded cost. Measure the acceptance rate at one size before
-committing the job to five:
-
-```bash
-python scripts/generate_dataset.py --n-taxa 1000 --root-seq-size 10000 \
-    --tree-model bd --fill-buckets --calibrate 200 --workers 8
-```
-
-## Kingman, without IQ-TREE
-
-`kingman_series.json` runs the in-process builders instead of the Sailfish simulator --
-no IQ-TREE, no msasim, no FASTA on disk. The trees come from the eta pool, rejection
-sampled to eta {1,5,10,15}; what is already pooled is reused and only the short cells are
-built. One line, every size, both Laplacian arms:
+One job script takes any of them:
 
 ```bash
-sbatch cluster/kingman_sizes.sbatch                       # the job
-python scripts/run_series.py --config kingman_series.json  # the same thing in the foreground
+sbatch cluster/series.sbatch cluster/series_yule.json
+sbatch cluster/series.sbatch cluster/series_bd.json
+sbatch cluster/series.sbatch cluster/series_kingman.json
+sbatch cluster/series.sbatch cluster/series_bdgen.json
 ```
 
-ONE task, not an array: every size has to go into one run directory, and an array is one
-process per size. It asks for 50 cores, 128 GB and 48 h; the sbatch passes its own
-`--cpus-per-task` through as `--workers`, so the JSON's count is a default, not a
-constraint. If it hits the time limit, submit the identical script again -- pooled
-samples, screen rows and swept trees all come back from the cache.
+Each writes ONE run directory with all five sizes in it, and resubmitting the identical
+line resumes from the cache.
 
-Pooled at 10/cell today: m=1000, 2000, 4000. m=6000 is short 14 samples and m=8000 short
-36, so those are built first and that is where the time goes before any sweep. The 40
-m=1000 trees already swept on the L arm are reused on their grid, so edit `p_min`,
-`p_points`, `reps` or `early_stop` only if you mean to recompute them.
+Two things to know before launching all four:
 
-One invocation writes ONE run directory holding every size it ran, with the dataset as
-the first column of every CSV. The array runs one size per task, though, and a task is
-its own process -- so five tasks leave five directories. Collect them afterwards:
+- **eta 3 and eta 7 are new cells everywhere.** Nothing is pooled at those targets, and
+  the eta_S mass sits well above them (median 20-50 on the simulated sets), so the
+  rejection sampling is the front-loaded cost. Measure one size first:
 
-```bash
-python scripts/run_series.py --config series.json --gather
-```
+  ```bash
+  python scripts/generate_dataset.py --n-taxa 1000 --root-seq-size 10000 \
+      --tree-model bd --fill-buckets --calibrate 200 --workers 8
+  ```
 
-It fills nothing and finds every tree cached, so it is an export: seconds, and the one
-directory to download. The `_cache/` tree is what it reads, so that is the thing to keep
--- every CSV, curve and figure can be rebuilt from it, and a later run resumes from it.
+- **`series_bdgen.json`'s rates are fixed.** The eta pool's cache key has no slot for
+  birth and death rates, so two settings would share a cell. Rates that matter belong in
+  `series_bd.json`, where the dataset name carries them.
+
+`series.json` and `sailfish_sizes.sbatch` are the older Yule job at eta {1,5,10,15} as an
+array, one task per size. They still work; new runs go through the set above.

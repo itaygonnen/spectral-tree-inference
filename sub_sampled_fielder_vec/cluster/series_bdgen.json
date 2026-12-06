@@ -1,0 +1,50 @@
+{
+  "_comment": "In-process BIRTH-DEATH trees -- no IQ-TREE, no FASTA. One tree model per config; this set differs ONLY in the tree model.",
+  "source": "generated",
+  "models": [
+    "bd"
+  ],
+  "_rates": "the eta pool's cache key has NO slot for birth/death rates, so these are the builder's own and must not be varied -- two settings would share a cell. Rates that matter belong in series_bd.json, where the dataset name carries them",
+  "params": {
+    "birth_rate": 0.5,
+    "death_rate": 0.0
+  },
+  "mutation_rate": 0.1,
+  "max_attempts": 2000,
+  "_buckets": "eta 1,3,5,7,10 at 10 trees each -- the buckets every model in this set is reported at",
+  "eta_targets": [
+    1,
+    3,
+    5,
+    7,
+    10
+  ],
+  "per_bucket": [
+    10,
+    10,
+    10,
+    10,
+    10
+  ],
+  "eta_tol": 1.0,
+  "sizes": [
+    1000,
+    2000,
+    4000,
+    6000,
+    8000
+  ],
+  "seq_len": 10000,
+  "workers": 50,
+  "stage": "both",
+  "p_min": 0.0001,
+  "p_points": 20,
+  "reps": 10,
+  "early_stop": 2,
+  "_operators": "both Laplacian arms; the gate weighs eta_S, which is what the buckets mean",
+  "operators": [
+    "S",
+    "Lsym"
+  ],
+  "gate": "valid_L"
+}
